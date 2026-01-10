@@ -1,0 +1,12 @@
+{
+  "name": "@iauristi/eslint-config",
+  "version": "1.0.0",
+  "private": true,
+  "main": "eslint.config.mjs",
+  "dependencies": {
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "eslint": "^9.15.0"
+  }
+}
+

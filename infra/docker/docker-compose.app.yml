@@ -1,0 +1,50 @@
+# Docker Compose for Application Services
+# This file is a placeholder for future production deployment
+# 
+# When ready, this will include:
+# - iam-service (and other microservices)
+# - postgres (database)
+# - qdrant (vector database)
+# - redis (cache)
+# - gateway (API gateway, future)
+#
+# Usage:
+#   docker compose -f infra/docker/docker-compose.app.yml up -d
+#
+# Note: For now, use docker-compose.db.yml for database services only
+# and run services locally with pnpm dev
+
+version: '3.8'
+
+# Future services will be defined here
+# Example structure:
+#
+# services:
+#   iam-service:
+#     build:
+#       context: ../../apps/iam-service
+#       dockerfile: Dockerfile
+#     environment:
+#       - DATABASE_URL=${DATABASE_URL}
+#       - PORT=3001
+#       - SERVICE_NAME=iam
+#     ports:
+#       - "3001:3001"
+#     depends_on:
+#       - postgres
+#     networks:
+#       - iauristi-network
+#
+#   postgres:
+#     # ... (can reference docker-compose.db.yml or define here)
+#
+#   qdrant:
+#     # ... (can reference docker-compose.db.yml or define here)
+#
+#   redis:
+#     # ... (can reference docker-compose.db.yml or define here)
+
+networks:
+  iauristi-network:
+    driver: bridge
+
