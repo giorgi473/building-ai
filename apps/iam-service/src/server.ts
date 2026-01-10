@@ -1,4 +1,5 @@
 import express, { Express } from "express";
+import cookieParser from "cookie-parser";
 import {
   corsMiddleware,
   requestIdMiddleware,
@@ -9,12 +10,16 @@ import {
 } from "@iauristi/shared";
 import healthRouter from "./routes/health";
 import readyRouter from "./routes/ready";
+import authRouter from "./modules/auth/auth.routes";
+import orgsRouter from "./modules/orgs/orgs.routes";
+import lawyerProfileRouter from "./modules/lawyerProfile/lawyerProfile.routes";
 
 export function createApp(): Express {
   const app = express();
 
   // Middleware
   app.use(express.json());
+  app.use(cookieParser());
   app.use(requestIdMiddleware);
   app.use(httpLoggerMiddleware({ serviceName: process.env.SERVICE_NAME || "iam" }));
   app.use(corsMiddleware);
@@ -22,6 +27,9 @@ export function createApp(): Express {
   // Routes
   app.use(healthRouter);
   app.use(readyRouter);
+  app.use("/auth", authRouter);
+  app.use("/orgs", orgsRouter);
+  app.use("/lawyer-profile", lawyerProfileRouter);
 
   // Error handling
   app.use(notFoundMiddleware);

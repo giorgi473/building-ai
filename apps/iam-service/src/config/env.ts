@@ -26,6 +26,61 @@ const envSchema = z.object({
   CORS_ORIGIN: z.string().optional(),
   QDRANT_URL: z.string().optional(),
   REDIS_URL: z.string().optional(),
+  JWT_SECRET: z
+    .string()
+    .optional()
+    .refine(
+      (val) => {
+        if (process.env.NODE_ENV === "production") {
+          return val !== undefined && val.trim() !== "";
+        }
+        return true;
+      },
+      {
+        message: "JWT_SECRET is required in production",
+      }
+    ),
+  JWT_EXPIRES_IN: z.string().default("7d"),
+  JWT_ACCESS_SECRET: z
+    .string()
+    .optional()
+    .refine(
+      (val) => {
+        if (process.env.NODE_ENV === "production") {
+          return val !== undefined && val.trim() !== "";
+        }
+        return true;
+      },
+      {
+        message: "JWT_ACCESS_SECRET is required in production",
+      }
+    ),
+  JWT_REFRESH_SECRET: z
+    .string()
+    .optional()
+    .refine(
+      (val) => {
+        if (process.env.NODE_ENV === "production") {
+          return val !== undefined && val.trim() !== "";
+        }
+        return true;
+      },
+      {
+        message: "JWT_REFRESH_SECRET is required in production",
+      }
+    ),
+  JWT_ACCESS_EXPIRES_IN: z.string().default("15m"),
+  JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
+  COOKIE_SECURE: z
+    .string()
+    .optional()
+    .transform((val) => {
+      if (val === undefined) {
+        return process.env.NODE_ENV === "production";
+      }
+      return val === "true";
+    }),
+  COOKIE_SAME_SITE: z.enum(["strict", "lax", "none"]).default("lax"),
 });
 
 export type Env = z.infer<typeof envSchema>;
