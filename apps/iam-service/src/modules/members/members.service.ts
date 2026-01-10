@@ -2,6 +2,8 @@ import { prisma } from "../../lib/prisma";
 import { badRequest, forbidden, notFound } from "@iauristi/shared";
 import { ensureUserIsOwner, getOrgMembers, countOwners } from "../orgs/orgs.service";
 import type { UpdateMemberRoleInput, MemberResponse } from "./members.schema";
+import type { EventBus as EventsEventBus } from "@iauristi/shared";
+import { publishEvent } from "../../lib/events";
 
 export async function listMembers(
   orgId: string,

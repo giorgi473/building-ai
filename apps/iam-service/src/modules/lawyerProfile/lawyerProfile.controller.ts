@@ -1,10 +1,12 @@
 import { Request, Response, NextFunction } from "express";
+import type { RequestWithId } from "@iauristi/shared";
 import { upsertProfileSchema } from "./lawyerProfile.schema";
 import { upsertProfile, getProfile } from "./lawyerProfile.service";
 import { unauthorized } from "@iauristi/shared";
+import { publishEvent } from "../../lib/events";
 
 export async function upsert(
-  req: Request,
+  req: RequestWithId,
   res: Response,
   next: NextFunction
 ): Promise<void> {
@@ -20,6 +22,16 @@ export async function upsert(
       req.org.role,
       data
     );
+
+    // Publish event (non-blocking)
+    const eventBus = res.locals.eventBus;
+    if (eventBus) {
+      publishEvent(eventBus, "lawyer.profile.updated", {
+        userId: req.user.userId,
+        orgId: req.org.orgId,
+        fields: profile.fields,
+      }, req.requestId);
+    }
 
     res.json({ lawyerProfile: profile });
   } catch (error) {

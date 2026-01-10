@@ -1,10 +1,12 @@
 import { Request, Response, NextFunction } from "express";
+import type { RequestWithId } from "@iauristi/shared";
 import { createOrgSchema } from "./orgs.schema";
 import { createOrg, getUserOrgs } from "./orgs.service";
 import { unauthorized } from "@iauristi/shared";
+import { publishEvent } from "../../lib/events";
 
 export async function create(
-  req: Request,
+  req: RequestWithId,
   res: Response,
   next: NextFunction
 ): Promise<void> {
@@ -15,6 +17,17 @@ export async function create(
 
     const data = createOrgSchema.parse(req.body);
     const result = await createOrg(req.user.userId, data);
+
+    // Publish event (non-blocking)
+    const eventBus = res.locals.eventBus;
+    if (eventBus) {
+      publishEvent(eventBus, "org.created", {
+        orgId: result.org.id,
+        name: result.org.name,
+        type: result.org.type,
+        userId: req.user.userId,
+      }, req.requestId);
+    }
 
     res.status(201).json(result);
   } catch (error) {

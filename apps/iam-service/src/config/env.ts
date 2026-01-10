@@ -81,6 +81,12 @@ const envSchema = z.object({
       return val === "true";
     }),
   COOKIE_SAME_SITE: z.enum(["strict", "lax", "none"]).default("lax"),
+  RABBITMQ_URL: z.string().optional(),
+  RABBITMQ_ENABLED: z
+    .string()
+    .optional()
+    .transform((val) => val === "true"),
+  EVENTS_EXCHANGE: z.string().default("iauristi.events"),
 });
 
 export type Env = z.infer<typeof envSchema>;

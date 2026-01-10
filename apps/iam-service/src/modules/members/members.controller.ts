@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from "express";
+import type { RequestWithId } from "@iauristi/shared";
 import { updateMemberRoleSchema } from "./members.schema";
 import {
   listMembers,
@@ -6,6 +7,7 @@ import {
   removeMember,
 } from "./members.service";
 import { unauthorized, badRequest } from "@iauristi/shared";
+import { publishEvent } from "../../lib/events";
 
 export async function listMembersHandler(
   req: Request,
@@ -33,7 +35,7 @@ export async function listMembersHandler(
 }
 
 export async function updateMemberRoleHandler(
-  req: Request,
+  req: RequestWithId,
   res: Response,
   next: NextFunction
 ): Promise<void> {
@@ -51,7 +53,23 @@ export async function updateMemberRoleHandler(
       throw badRequest("Organization ID mismatch");
     }
 
+    // Get current member to know old role
+    const currentMembers = await listMembers(orgId, req.user.userId);
+    const currentMember = currentMembers.find((m) => m.userId === userId);
+    const oldRole = currentMember?.role;
+
     const member = await updateMemberRole(orgId, userId, req.user.userId, data);
+
+    // Publish event (non-blocking)
+    const eventBus = res.locals.eventBus;
+    if (eventBus && oldRole) {
+      publishEvent(eventBus, "org.member.role_updated", {
+        orgId,
+        userId,
+        oldRole,
+        newRole: member.role,
+      }, req.requestId);
+    }
 
     res.json({ member });
   } catch (error) {
@@ -60,7 +78,7 @@ export async function updateMemberRoleHandler(
 }
 
 export async function removeMemberHandler(
-  req: Request,
+  req: RequestWithId,
   res: Response,
   next: NextFunction
 ): Promise<void> {
@@ -77,7 +95,22 @@ export async function removeMemberHandler(
       throw badRequest("Organization ID mismatch");
     }
 
+    // Get member info before removal
+    const currentMembers = await listMembers(orgId, req.user.userId);
+    const memberToRemove = currentMembers.find((m) => m.userId === userId);
+    const role = memberToRemove?.role;
+
     await removeMember(orgId, userId, req.user.userId);
+
+    // Publish event (non-blocking)
+    const eventBus = res.locals.eventBus;
+    if (eventBus) {
+      publishEvent(eventBus, "org.member.removed", {
+        orgId,
+        userId,
+        role: role || "unknown",
+      }, req.requestId);
+    }
 
     res.json({ message: "Member removed successfully" });
   } catch (error) {

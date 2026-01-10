@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from "express";
+import type { RequestWithId } from "@iauristi/shared";
 import { createInviteSchema, acceptInviteSchema } from "./invite.schema";
 import {
   createInvite,
@@ -7,9 +8,10 @@ import {
   listInvites,
 } from "./invite.service";
 import { unauthorized, badRequest } from "@iauristi/shared";
+import { publishEvent } from "../../lib/events";
 
 export async function createInviteHandler(
-  req: Request,
+  req: RequestWithId,
   res: Response,
   next: NextFunction
 ): Promise<void> {
@@ -29,6 +31,19 @@ export async function createInviteHandler(
 
     const result = await createInvite(orgId, req.user.userId, data);
 
+    // Publish event (non-blocking) - NO token in payload
+    const eventBus = res.locals.eventBus;
+    if (eventBus) {
+      publishEvent(eventBus, "org.invite.created", {
+        inviteId: result.inviteId,
+        orgId,
+        email: result.email,
+        role: result.role,
+        createdByUserId: req.user.userId,
+        expiresAt: result.expiresAt.toISOString(),
+      }, req.requestId);
+    }
+
     // IMPORTANT: Do not log the inviteToken
     res.status(201).json(result);
   } catch (error) {
@@ -37,7 +52,7 @@ export async function createInviteHandler(
 }
 
 export async function acceptInviteHandler(
-  req: Request,
+  req: RequestWithId,
   res: Response,
   next: NextFunction
 ): Promise<void> {
@@ -48,6 +63,17 @@ export async function acceptInviteHandler(
 
     const data = acceptInviteSchema.parse(req.body);
     const result = await acceptInvite(req.user.userId, data.token);
+
+    // Publish event (non-blocking)
+    const eventBus = res.locals.eventBus;
+    if (eventBus) {
+      publishEvent(eventBus, "org.invite.accepted", {
+        orgId: result.org.id,
+        userId: req.user.userId,
+        email: req.user.email,
+        role: result.membership.role,
+      }, req.requestId);
+    }
 
     res.json(result);
   } catch (error) {
@@ -81,7 +107,7 @@ export async function listInvitesHandler(
 }
 
 export async function revokeInviteHandler(
-  req: Request,
+  req: RequestWithId,
   res: Response,
   next: NextFunction
 ): Promise<void> {

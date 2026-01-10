@@ -1,13 +1,13 @@
 import { Request, Response, NextFunction } from "express";
+import type { RequestWithId } from "@iauristi/shared";
 import { registerSchema, loginSchema } from "./auth.schema";
-import {
-  registerUser,
-  loginUser,
-  getUserById,
-} from "./auth.service";
+import { registerUser, loginUser, getUserById } from "./auth.service";
 import { signAccessToken } from "../../lib/jwt";
 import { unauthorized, badRequest } from "@iauristi/shared";
-import { setRefreshTokenCookie, clearRefreshTokenCookie } from "../../lib/cookies";
+import {
+  setRefreshTokenCookie,
+  clearRefreshTokenCookie,
+} from "../../lib/cookies";
 import {
   createRefreshToken,
   validateRefreshToken,
@@ -15,9 +15,10 @@ import {
   revokeRefreshToken,
 } from "./refreshToken.service";
 import { env } from "../../config/env";
+import { publishEvent } from "../../lib/events";
 
 export async function register(
-  req: Request,
+  req: RequestWithId,
   res: Response,
   next: NextFunction
 ): Promise<void> {
@@ -32,10 +33,29 @@ export async function register(
     const expiresIn = env.JWT_REFRESH_EXPIRES_IN || "7d";
     const expiresInMs = parseExpiresIn(expiresIn);
     const expiresAt = new Date(Date.now() + expiresInMs);
-    const { token: refreshToken } = await createRefreshToken(user.id, expiresAt);
+    const { token: refreshToken } = await createRefreshToken(
+      user.id,
+      expiresAt
+    );
 
     // Set refresh cookie
     setRefreshTokenCookie(res, refreshToken, expiresIn);
+
+    // Publish event (non-blocking)
+    const eventBus = res.locals.eventBus;
+    if (eventBus) {
+      publishEvent(
+        eventBus,
+        "user.registered",
+        {
+          userId: user.id,
+          email: user.email,
+          name: user.name,
+          orgId: org.id,
+        },
+        req.requestId
+      );
+    }
 
     res.status(201).json({
       accessToken,
@@ -48,7 +68,7 @@ export async function register(
 }
 
 export async function login(
-  req: Request,
+  req: RequestWithId,
   res: Response,
   next: NextFunction
 ): Promise<void> {
@@ -67,10 +87,27 @@ export async function login(
     const expiresIn = env.JWT_REFRESH_EXPIRES_IN || "7d";
     const expiresInMs = parseExpiresIn(expiresIn);
     const expiresAt = new Date(Date.now() + expiresInMs);
-    const { token: refreshToken } = await createRefreshToken(user.id, expiresAt);
+    const { token: refreshToken } = await createRefreshToken(
+      user.id,
+      expiresAt
+    );
 
     // Set refresh cookie
     setRefreshTokenCookie(res, refreshToken, expiresIn);
+
+    // Publish event (non-blocking)
+    const eventBus = res.locals.eventBus;
+    if (eventBus) {
+      publishEvent(
+        eventBus,
+        "auth.login",
+        {
+          userId: user.id,
+          email: user.email,
+        },
+        req.requestId
+      );
+    }
 
     res.json({
       accessToken,
@@ -82,7 +119,7 @@ export async function login(
 }
 
 export async function refresh(
-  req: Request,
+  req: RequestWithId,
   res: Response,
   next: NextFunction
 ): Promise<void> {
@@ -97,7 +134,10 @@ export async function refresh(
     const validation = await validateRefreshToken(refreshToken);
 
     if (!validation) {
-      throw unauthorized("Invalid or expired refresh token", "INVALID_REFRESH_TOKEN");
+      throw unauthorized(
+        "Invalid or expired refresh token",
+        "INVALID_REFRESH_TOKEN"
+      );
     }
 
     // Rotate refresh token
@@ -122,6 +162,19 @@ export async function refresh(
     const expiresIn = env.JWT_REFRESH_EXPIRES_IN || "7d";
     setRefreshTokenCookie(res, newRefreshToken, expiresIn);
 
+    // Publish event (non-blocking)
+    const eventBus = res.locals.eventBus;
+    if (eventBus) {
+      publishEvent(
+        eventBus,
+        "auth.refresh",
+        {
+          userId: user.id,
+        },
+        req.requestId
+      );
+    }
+
     res.json({
       accessToken,
     });
@@ -131,23 +184,40 @@ export async function refresh(
 }
 
 export async function logout(
-  req: Request,
+  req: RequestWithId,
   res: Response,
   next: NextFunction
 ): Promise<void> {
   try {
     const refreshToken = req.cookies?.refreshToken;
+    let userId: string | undefined;
 
     if (refreshToken) {
       // Validate and revoke token
       const validation = await validateRefreshToken(refreshToken);
       if (validation) {
+        userId = validation.userId;
         await revokeRefreshToken(validation.tokenRecord.id);
       }
     }
 
     // Clear refresh cookie
     clearRefreshTokenCookie(res);
+
+    // Publish event (non-blocking)
+    if (userId) {
+      const eventBus = res.locals.eventBus;
+      if (eventBus) {
+        publishEvent(
+          eventBus,
+          "auth.logout",
+          {
+            userId,
+          },
+          req.requestId
+        );
+      }
+    }
 
     res.json({
       message: "Logged out successfully",

@@ -7,6 +7,7 @@ import {
   errorHandlerMiddleware,
   notFoundMiddleware,
   logger,
+  type EventsEventBus,
 } from "@iauristi/shared";
 import healthRouter from "./routes/health";
 import readyRouter from "./routes/ready";
@@ -16,14 +17,21 @@ import lawyerProfileRouter from "./modules/lawyerProfile/lawyerProfile.routes";
 import inviteRouter from "./modules/invites/invite.routes";
 import membersRouter from "./modules/members/members.routes";
 
-export function createApp(): Express {
+export function createApp(eventBus?: EventsEventBus): Express {
   const app = express();
+
+  // Attach EventBus to app.locals for controller access
+  if (eventBus) {
+    app.locals.eventBus = eventBus;
+  }
 
   // Middleware
   app.use(express.json());
   app.use(cookieParser());
   app.use(requestIdMiddleware);
-  app.use(httpLoggerMiddleware({ serviceName: process.env.SERVICE_NAME || "iam" }));
+  app.use(
+    httpLoggerMiddleware({ serviceName: process.env.SERVICE_NAME || "iam" })
+  );
   app.use(corsMiddleware);
 
   // Routes
@@ -41,4 +49,3 @@ export function createApp(): Express {
 
   return app;
 }
-

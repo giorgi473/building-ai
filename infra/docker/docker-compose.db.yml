@@ -51,10 +51,30 @@ services:
     networks:
       - iauristi-network
 
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: iauristi-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: iauristi
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-password}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - iauristi-network
+
 volumes:
   postgres_data:
   qdrant_data:
   redis_data:
+  rabbitmq_data:
 
 networks:
   iauristi-network:

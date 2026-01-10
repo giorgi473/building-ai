@@ -24,8 +24,18 @@ export {
 // Environment
 export { loadEnv } from "./env";
 
-// Event Bus
+// Event Bus (legacy - deprecated, use events package instead)
 export { eventBus, NoopEventBus, type EventBus } from "./eventBus";
+
+// Events (new EventBus implementation)
+export {
+  createEventBus,
+  NoopEventBus as EventsNoopEventBus,
+  RabbitMQEventBus,
+  type DomainEvent,
+  type EventBus as EventsEventBus,
+  type CreateEventBusOptions,
+} from "./events";
 
 // HTTP Client
 export {

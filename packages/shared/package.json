@@ -10,6 +10,7 @@
     "lint": "eslint src"
   },
   "dependencies": {
+    "amqplib": "^0.10.3",
     "pino": "^9.0.0",
     "pino-pretty": "^11.0.0",
     "zod": "^3.22.4",
@@ -20,6 +21,7 @@
     "pino-pretty": "^11.0.0"
   },
   "devDependencies": {
+    "@types/amqplib": "^0.10.4",
     "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",
     "@types/node": "^20.10.0",
