@@ -38,6 +38,7 @@ model User {
   memberships  Membership[]
   lawyerProfiles LawyerProfile[]
   refreshTokens RefreshToken[]
+  createdInvites OrgInvite[]
 }
 
 model Organization {
@@ -48,6 +49,7 @@ model Organization {
   updatedAt   DateTime     @updatedAt
   memberships Membership[]
   lawyerProfiles LawyerProfile[]
+  invites     OrgInvite[]
 }
 
 model Membership {
@@ -90,5 +92,24 @@ model RefreshToken {
   rotatedTo        RefreshToken[] @relation("TokenRotation")
 
   @@index([userId])
+}
+
+model OrgInvite {
+  id               String      @id @default(uuid())
+  orgId            String
+  email            String
+  role             MemberRole  @default(lawyer)
+  tokenHash        String
+  expiresAt        DateTime
+  acceptedAt       DateTime?
+  revokedAt        DateTime?
+  createdByUserId String
+  createdAt        DateTime    @default(now())
+  org              Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  createdBy        User        @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([email])
+  @@unique([orgId, email])
 }
 

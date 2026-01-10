@@ -1,4 +1,5 @@
 import { prisma } from "../../lib/prisma";
+import { forbidden } from "@iauristi/shared";
 import type { CreateOrgInput, OrgWithMembership, UserOrgResponse } from "./orgs.schema";
 
 export async function createOrg(
@@ -46,5 +47,57 @@ export async function getUserOrgs(userId: string): Promise<UserOrgResponse[]> {
     createdAt: membership.org.createdAt,
     updatedAt: membership.org.updatedAt,
   }));
+}
+
+export async function ensureUserIsOwner(
+  userId: string,
+  orgId: string
+): Promise<void> {
+  const membership = await prisma.membership.findUnique({
+    where: {
+      userId_orgId: {
+        userId,
+        orgId,
+      },
+    },
+  });
+
+  if (!membership || membership.role !== "owner") {
+    throw forbidden("Only organization owners can perform this action");
+  }
+}
+
+export async function getOrgMembers(orgId: string) {
+  const memberships = await prisma.membership.findMany({
+    where: { orgId },
+    include: {
+      user: {
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          createdAt: true,
+        },
+      },
+    },
+  });
+
+  return memberships.map((membership) => ({
+    userId: membership.userId,
+    email: membership.user.email,
+    name: membership.user.name,
+    role: membership.role,
+    createdAt: membership.createdAt,
+    updatedAt: membership.updatedAt,
+  }));
+}
+
+export async function countOwners(orgId: string): Promise<number> {
+  return prisma.membership.count({
+    where: {
+      orgId,
+      role: "owner",
+    },
+  });
 }
 

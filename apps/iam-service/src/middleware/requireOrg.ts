@@ -15,14 +15,18 @@ export async function requireOrg(
       throw forbidden("Authentication required");
     }
 
-    const orgId = req.headers["x-org-id"] as string;
+    // Try to get orgId from params first (for routes like /orgs/:orgId/invites)
+    // Otherwise fall back to x-org-id header
+    const orgIdFromParams = req.params.orgId;
+    const orgIdFromHeader = req.headers["x-org-id"] as string;
+    const orgId = orgIdFromParams || orgIdFromHeader;
 
     if (!orgId) {
-      throw badRequest("Missing x-org-id header");
+      throw badRequest("Missing organization ID (provide x-org-id header or orgId in path)");
     }
 
     if (!UUID_REGEX.test(orgId)) {
-      throw badRequest("Invalid x-org-id format (must be UUID)");
+      throw badRequest("Invalid organization ID format (must be UUID)");
     }
 
     // Check membership exists

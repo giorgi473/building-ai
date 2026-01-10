@@ -13,6 +13,8 @@ import readyRouter from "./routes/ready";
 import authRouter from "./modules/auth/auth.routes";
 import orgsRouter from "./modules/orgs/orgs.routes";
 import lawyerProfileRouter from "./modules/lawyerProfile/lawyerProfile.routes";
+import inviteRouter from "./modules/invites/invite.routes";
+import membersRouter from "./modules/members/members.routes";
 
 export function createApp(): Express {
   const app = express();
@@ -29,6 +31,8 @@ export function createApp(): Express {
   app.use(readyRouter);
   app.use("/auth", authRouter);
   app.use("/orgs", orgsRouter);
+  app.use("/orgs", inviteRouter);
+  app.use("/orgs", membersRouter);
   app.use("/lawyer-profile", lawyerProfileRouter);
 
   // Error handling
