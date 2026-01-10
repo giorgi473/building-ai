@@ -19,14 +19,23 @@ export async function create(
     const result = await createOrg(req.user.userId, data);
 
     // Publish event (non-blocking)
-    const eventBus = res.locals.eventBus;
+    const eventBus = req.app.locals.eventBus;
     if (eventBus) {
-      publishEvent(eventBus, "org.created", {
-        orgId: result.org.id,
-        name: result.org.name,
-        type: result.org.type,
-        userId: req.user.userId,
-      }, req.requestId);
+      publishEvent(
+        eventBus,
+        "org.created",
+        {
+          orgId: result.org.id,
+          name: result.org.name,
+          type: result.org.type,
+          userId: req.user.userId,
+        },
+        req.requestId,
+        {
+          orgId: result.org.id,
+          userId: req.user.userId,
+        }
+      );
     }
 
     res.status(201).json(result);

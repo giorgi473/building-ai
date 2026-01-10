@@ -3,6 +3,11 @@
  */
 export interface DomainEvent {
   /**
+   * Unique event ID (UUID) for deduplication and idempotency
+   */
+  id: string;
+
+  /**
    * Event name (e.g., "user.registered", "org.invite.created")
    */
   name: string;
@@ -30,6 +35,16 @@ export interface DomainEvent {
   /**
    * Event schema version (default 1, for future schema evolution)
    */
-  version?: number;
+  version: number;
+
+  /**
+   * Organization ID (optional, for routing/filtering without parsing body)
+   */
+  orgId?: string;
+
+  /**
+   * User ID (optional, for routing/filtering without parsing body)
+   */
+  userId?: string;
 }
 

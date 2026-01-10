@@ -32,16 +32,25 @@ export async function createInviteHandler(
     const result = await createInvite(orgId, req.user.userId, data);
 
     // Publish event (non-blocking) - NO token in payload
-    const eventBus = res.locals.eventBus;
+    const eventBus = req.app.locals.eventBus;
     if (eventBus) {
-      publishEvent(eventBus, "org.invite.created", {
-        inviteId: result.inviteId,
-        orgId,
-        email: result.email,
-        role: result.role,
-        createdByUserId: req.user.userId,
-        expiresAt: result.expiresAt.toISOString(),
-      }, req.requestId);
+      publishEvent(
+        eventBus,
+        "org.invite.created",
+        {
+          inviteId: result.inviteId,
+          orgId,
+          email: result.email,
+          role: result.role,
+          createdByUserId: req.user.userId,
+          expiresAt: result.expiresAt.toISOString(),
+        },
+        req.requestId,
+        {
+          orgId,
+          userId: req.user.userId,
+        }
+      );
     }
 
     // IMPORTANT: Do not log the inviteToken
@@ -65,14 +74,23 @@ export async function acceptInviteHandler(
     const result = await acceptInvite(req.user.userId, data.token);
 
     // Publish event (non-blocking)
-    const eventBus = res.locals.eventBus;
+    const eventBus = req.app.locals.eventBus;
     if (eventBus) {
-      publishEvent(eventBus, "org.invite.accepted", {
-        orgId: result.org.id,
-        userId: req.user.userId,
-        email: req.user.email,
-        role: result.membership.role,
-      }, req.requestId);
+      publishEvent(
+        eventBus,
+        "org.invite.accepted",
+        {
+          orgId: result.org.id,
+          userId: req.user.userId,
+          email: req.user.email,
+          role: result.membership.role,
+        },
+        req.requestId,
+        {
+          orgId: result.org.id,
+          userId: req.user.userId,
+        }
+      );
     }
 
     res.json(result);

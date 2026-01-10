@@ -24,13 +24,22 @@ export async function upsert(
     );
 
     // Publish event (non-blocking)
-    const eventBus = res.locals.eventBus;
+    const eventBus = req.app.locals.eventBus;
     if (eventBus) {
-      publishEvent(eventBus, "lawyer.profile.updated", {
-        userId: req.user.userId,
-        orgId: req.org.orgId,
-        fields: profile.fields,
-      }, req.requestId);
+      publishEvent(
+        eventBus,
+        "lawyer.profile.updated",
+        {
+          userId: req.user.userId,
+          orgId: req.org.orgId,
+          fields: profile.fields,
+        },
+        req.requestId,
+        {
+          orgId: req.org.orgId,
+          userId: req.user.userId,
+        }
+      );
     }
 
     res.json({ lawyerProfile: profile });

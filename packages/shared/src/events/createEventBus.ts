@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import type { EventBus } from "./EventBus";
 import { NoopEventBus } from "./NoopEventBus";
 import { RabbitMQEventBus } from "./RabbitMQEventBus";
@@ -43,10 +44,12 @@ export async function createEventBus(
 
     // Test connection by ensuring it's connected
     await eventBus.publish({
+      id: randomUUID(),
       name: "system.health_check",
       payload: {},
       occurredAt: new Date().toISOString(),
       service: serviceName,
+      version: 1,
     });
 
     serviceLogger.info("RabbitMQ EventBus created successfully");

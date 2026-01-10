@@ -1,5 +1,6 @@
 import express, { Express } from "express";
 import cookieParser from "cookie-parser";
+import swaggerUi from "swagger-ui-express";
 import {
   corsMiddleware,
   requestIdMiddleware,
@@ -9,6 +10,7 @@ import {
   logger,
   type EventsEventBus,
 } from "@iauristi/shared";
+import { swaggerSpec } from "./config/swagger";
 import healthRouter from "./routes/health";
 import readyRouter from "./routes/ready";
 import authRouter from "./modules/auth/auth.routes";
@@ -33,6 +35,12 @@ export function createApp(eventBus?: EventsEventBus): Express {
     httpLoggerMiddleware({ serviceName: process.env.SERVICE_NAME || "iam" })
   );
   app.use(corsMiddleware);
+
+  // Swagger Documentation
+  app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
+    customCss: ".swagger-ui .topbar { display: none }",
+    customSiteTitle: "IAM Service API Documentation",
+  }));
 
   // Routes
   app.use(healthRouter);

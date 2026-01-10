@@ -91,12 +91,13 @@ export class RabbitMQEventBus implements EventBus {
       }
 
       const message = JSON.stringify({
+        id: event.id,
         name: event.name,
         payload: event.payload,
         occurredAt: event.occurredAt,
         correlationId: event.correlationId,
         service: event.service,
-        version: event.version ?? 1,
+        version: event.version,
       });
 
       // Routing key = event name (e.g., "org.invite.created")
@@ -113,21 +114,50 @@ export class RabbitMQEventBus implements EventBus {
           headers: {
             "x-service": event.service,
             "x-event-name": event.name,
+            "x-event-id": event.id,
             ...(event.correlationId ? { "x-correlation-id": event.correlationId } : {}),
+            ...(event.orgId ? { "x-org-id": event.orgId } : {}),
+            ...(event.userId ? { "x-user-id": event.userId } : {}),
           },
         }
       );
 
       if (!published) {
         this.serviceLogger.warn(
-          { eventName: event.name, routingKey },
+          { eventName: event.name, eventId: event.id, routingKey },
           "Failed to publish event (channel buffer full)"
         );
       } else {
+        // Log successful publish
         this.serviceLogger.debug(
-          { eventName: event.name, routingKey, correlationId: event.correlationId },
+          {
+            eventName: event.name,
+            eventId: event.id,
+            routingKey,
+            correlationId: event.correlationId,
+          },
           `Published event: ${event.name}`
         );
+
+        // Check publisher confirms (non-blocking, fire-and-forget)
+        // waitForConfirms() waits for all pending confirms, so we don't await it
+        // If confirms fail, we'll log a warning but won't block the request
+        this.channel
+          .waitForConfirms()
+          .then(() => {
+            // All pending confirms succeeded - no action needed
+          })
+          .catch((err) => {
+            // Some confirms failed - log warning
+            this.serviceLogger.warn(
+              {
+                error: err instanceof Error ? err.message : String(err),
+                eventName: event.name,
+                eventId: event.id,
+              },
+              "Event not confirmed by broker"
+            );
+          });
       }
     } catch (error) {
       // Never throw - log and continue

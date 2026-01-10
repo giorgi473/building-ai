@@ -42,7 +42,7 @@ export async function register(
     setRefreshTokenCookie(res, refreshToken, expiresIn);
 
     // Publish event (non-blocking)
-    const eventBus = res.locals.eventBus;
+    const eventBus = req.app.locals.eventBus;
     if (eventBus) {
       publishEvent(
         eventBus,
@@ -53,7 +53,11 @@ export async function register(
           name: user.name,
           orgId: org.id,
         },
-        req.requestId
+        req.requestId,
+        {
+          orgId: org.id,
+          userId: user.id,
+        }
       );
     }
 
@@ -96,7 +100,7 @@ export async function login(
     setRefreshTokenCookie(res, refreshToken, expiresIn);
 
     // Publish event (non-blocking)
-    const eventBus = res.locals.eventBus;
+    const eventBus = req.app.locals.eventBus;
     if (eventBus) {
       publishEvent(
         eventBus,
@@ -105,7 +109,10 @@ export async function login(
           userId: user.id,
           email: user.email,
         },
-        req.requestId
+        req.requestId,
+        {
+          userId: user.id,
+        }
       );
     }
 
@@ -163,7 +170,7 @@ export async function refresh(
     setRefreshTokenCookie(res, newRefreshToken, expiresIn);
 
     // Publish event (non-blocking)
-    const eventBus = res.locals.eventBus;
+    const eventBus = req.app.locals.eventBus;
     if (eventBus) {
       publishEvent(
         eventBus,
@@ -171,7 +178,10 @@ export async function refresh(
         {
           userId: user.id,
         },
-        req.requestId
+        req.requestId,
+        {
+          userId: user.id,
+        }
       );
     }
 
@@ -206,7 +216,7 @@ export async function logout(
 
     // Publish event (non-blocking)
     if (userId) {
-      const eventBus = res.locals.eventBus;
+      const eventBus = req.app.locals.eventBus;
       if (eventBus) {
         publishEvent(
           eventBus,
@@ -214,7 +224,10 @@ export async function logout(
           {
             userId,
           },
-          req.requestId
+          req.requestId,
+          {
+            userId,
+          }
         );
       }
     }

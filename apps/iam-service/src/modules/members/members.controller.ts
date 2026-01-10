@@ -61,14 +61,23 @@ export async function updateMemberRoleHandler(
     const member = await updateMemberRole(orgId, userId, req.user.userId, data);
 
     // Publish event (non-blocking)
-    const eventBus = res.locals.eventBus;
+    const eventBus = req.app.locals.eventBus;
     if (eventBus && oldRole) {
-      publishEvent(eventBus, "org.member.role_updated", {
-        orgId,
-        userId,
-        oldRole,
-        newRole: member.role,
-      }, req.requestId);
+      publishEvent(
+        eventBus,
+        "org.member.role_updated",
+        {
+          orgId,
+          userId,
+          oldRole,
+          newRole: member.role,
+        },
+        req.requestId,
+        {
+          orgId,
+          userId,
+        }
+      );
     }
 
     res.json({ member });
@@ -103,13 +112,22 @@ export async function removeMemberHandler(
     await removeMember(orgId, userId, req.user.userId);
 
     // Publish event (non-blocking)
-    const eventBus = res.locals.eventBus;
+    const eventBus = req.app.locals.eventBus;
     if (eventBus) {
-      publishEvent(eventBus, "org.member.removed", {
-        orgId,
-        userId,
-        role: role || "unknown",
-      }, req.requestId);
+      publishEvent(
+        eventBus,
+        "org.member.removed",
+        {
+          orgId,
+          userId,
+          role: role || "unknown",
+        },
+        req.requestId,
+        {
+          orgId,
+          userId,
+        }
+      );
     }
 
     res.json({ message: "Member removed successfully" });

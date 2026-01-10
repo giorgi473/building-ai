@@ -16,12 +16,15 @@ export class NoopEventBus implements EventBus {
   async publish(event: DomainEvent): Promise<void> {
     this.serviceLogger.info(
       {
+        eventId: event.id,
         eventName: event.name,
         payload: event.payload,
         correlationId: event.correlationId,
         occurredAt: event.occurredAt,
         service: event.service,
         version: event.version,
+        orgId: event.orgId,
+        userId: event.userId,
       },
       `[NoopEventBus] Event: ${event.name}`
     );
