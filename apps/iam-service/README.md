@@ -86,6 +86,30 @@ This can be imported into:
 - Postman installed
 - Database connection configured and migrations run
 
+## Production Deployment
+
+### Database Migrations
+
+**IMPORTANT**: Before running the service in production, ensure migrations are applied:
+
+```bash
+# Production migration (applies pending migrations without prompts)
+pnpm prisma migrate deploy
+
+# Generate Prisma Client
+pnpm prisma generate
+```
+
+**Note**: The `user_profile_settings` migration includes:
+- Converting `User.language` from `TEXT` to `Language` enum (default: `ka`)
+- Converting `User.name` from `TEXT NOT NULL` to `TEXT` (nullable)
+- Creating `UserSettings` table
+
+**Migration Safety**:
+- Existing `language` values must be one of: `ka`, `en`, `ru`, or `NULL` (NULL becomes `ka`)
+- If any users have invalid language values, the migration will fail
+- Existing `name` values remain unchanged (column becomes nullable)
+
 ## Base Configuration
 
 - **Base URL**: `http://localhost:3001`

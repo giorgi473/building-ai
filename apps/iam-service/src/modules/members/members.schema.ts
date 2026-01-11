@@ -8,7 +8,7 @@ export const updateMemberRoleSchema = z.object({
 export const memberResponseSchema = z.object({
   userId: z.string(),
   email: z.string(),
-  name: z.string(),
+  name: z.string().nullable(),
   role: z.string(),
   createdAt: z.date(),
   updatedAt: z.date(),

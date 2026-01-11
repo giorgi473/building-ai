@@ -18,6 +18,7 @@ import orgsRouter from "./modules/orgs/orgs.routes";
 import lawyerProfileRouter from "./modules/lawyerProfile/lawyerProfile.routes";
 import inviteRouter from "./modules/invites/invite.routes";
 import membersRouter from "./modules/members/members.routes";
+import meRouter from "./modules/me/me.routes";
 
 export function createApp(eventBus?: EventsEventBus): Express {
   const app = express();
@@ -50,6 +51,7 @@ export function createApp(eventBus?: EventsEventBus): Express {
   app.use("/orgs", inviteRouter);
   app.use("/orgs", membersRouter);
   app.use("/lawyer-profile", lawyerProfileRouter);
+  app.use("/", meRouter);
 
   // Error handling
   app.use(notFoundMiddleware);

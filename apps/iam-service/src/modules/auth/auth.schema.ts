@@ -14,7 +14,7 @@ export const loginSchema = z.object({
 export const userResponseSchema = z.object({
   id: z.string(),
   email: z.string(),
-  name: z.string(),
+  name: z.string().nullable(),
   language: z.string().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),

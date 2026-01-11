@@ -27,18 +27,35 @@ enum LawyerField {
   criminal
 }
 
+enum Language {
+  ka
+  en
+  ru
+}
+
+enum AccountType {
+  person
+  lawyer
+  business_owner
+}
+
 model User {
   id           String          @id @default(uuid())
   email        String          @unique
   passwordHash String
-  name         String
-  language     String?
+  name         String?
+  phone        String?
+  avatarUrl    String?
+  language     Language        @default(ka)
+  timezone     String          @default("Asia/Tbilisi")
+  accountType  AccountType     @default(person)
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   memberships  Membership[]
   lawyerProfiles LawyerProfile[]
   refreshTokens RefreshToken[]
   createdInvites OrgInvite[]
+  settings     UserSettings?
 }
 
 model Organization {
@@ -50,6 +67,7 @@ model Organization {
   memberships Membership[]
   lawyerProfiles LawyerProfile[]
   invites     OrgInvite[]
+  userSettings UserSettings[]
 }
 
 model Membership {
@@ -111,5 +129,19 @@ model OrgInvite {
   @@index([orgId])
   @@index([email])
   @@unique([orgId, email])
+}
+
+model UserSettings {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notifications Json     @default("{}")
+  preferences   Json     @default("{}")
+  defaultOrgId  String?
+  defaultOrg    Organization? @relation(fields: [defaultOrgId], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([defaultOrgId])
 }
 
