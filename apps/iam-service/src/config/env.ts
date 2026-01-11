@@ -117,6 +117,12 @@ const envSchema = z.object({
   EMAIL_VERIFY_TOKEN_EXPIRES_MIN: z.string().default("60").transform(Number),
   EMAIL_VERIFY_RESEND_COOLDOWN_SEC: z.string().default("60").transform(Number),
   EMAIL_VERIFY_MAX_DAILY: z.string().default("5").transform(Number),
+  PASSWORD_RESET_TOKEN_EXPIRES_MIN: z.string().default("30").transform(Number),
+  PASSWORD_RESET_RESEND_COOLDOWN_SEC: z
+    .string()
+    .default("60")
+    .transform(Number),
+  PASSWORD_RESET_MAX_DAILY: z.string().default("5").transform(Number),
 });
 
 export type Env = z.infer<typeof envSchema>;

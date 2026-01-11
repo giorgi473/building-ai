@@ -50,6 +50,7 @@ model User {
   timezone     String          @default("Asia/Tbilisi")
   accountType  AccountType     @default(person)
   emailVerifiedAt DateTime?
+  passwordChangedAt DateTime?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   memberships  Membership[]
@@ -58,6 +59,7 @@ model User {
   createdInvites OrgInvite[]
   settings     UserSettings?
   emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens PasswordResetToken[]
 }
 
 model Organization {
@@ -152,6 +154,19 @@ model EmailVerificationToken {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   tokenHash String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime @default(now())
