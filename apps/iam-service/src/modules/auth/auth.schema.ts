@@ -16,6 +16,8 @@ export const userResponseSchema = z.object({
   email: z.string(),
   name: z.string().nullable(),
   language: z.string().nullable(),
+  emailVerifiedAt: z.date().nullable(),
+  isEmailVerified: z.boolean(),
   createdAt: z.date(),
   updatedAt: z.date(),
 });

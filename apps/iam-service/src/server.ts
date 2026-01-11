@@ -19,6 +19,7 @@ import lawyerProfileRouter from "./modules/lawyerProfile/lawyerProfile.routes";
 import inviteRouter from "./modules/invites/invite.routes";
 import membersRouter from "./modules/members/members.routes";
 import meRouter from "./modules/me/me.routes";
+import emailVerificationRouter from "./modules/emailVerification/emailVerification.routes";
 
 export function createApp(eventBus?: EventsEventBus): Express {
   const app = express();
@@ -47,6 +48,7 @@ export function createApp(eventBus?: EventsEventBus): Express {
   app.use(healthRouter);
   app.use(readyRouter);
   app.use("/auth", authRouter);
+  app.use("/auth", emailVerificationRouter);
   app.use("/orgs", orgsRouter);
   app.use("/orgs", inviteRouter);
   app.use("/orgs", membersRouter);

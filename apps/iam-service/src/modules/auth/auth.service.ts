@@ -2,6 +2,7 @@ import { prisma } from "../../lib/prisma";
 import { hashPassword, comparePassword } from "../../lib/password";
 import { badRequest, unauthorized } from "@iauristi/shared";
 import type { RegisterInput, LoginInput, UserResponse } from "./auth.schema";
+import { requestVerification } from "../emailVerification/emailVerification.service";
 
 export interface RegisterResult {
   user: UserResponse;
@@ -102,7 +103,16 @@ export async function registerUser(
     // Return user without passwordHash
     const { passwordHash: _, ...userResponse } = user;
     return {
-      user: userResponse,
+      user: {
+        id: userResponse.id,
+        email: userResponse.email,
+        name: userResponse.name,
+        language: userResponse.language,
+        emailVerifiedAt: userResponse.emailVerifiedAt,
+        isEmailVerified: !!userResponse.emailVerifiedAt,
+        createdAt: userResponse.createdAt,
+        updatedAt: userResponse.updatedAt,
+      },
       org: {
         id: org.id,
         name: org.name,
@@ -110,10 +120,21 @@ export async function registerUser(
         createdAt: org.createdAt,
         updatedAt: org.updatedAt,
       },
+      userId: user.id, // Store userId for verification request
     };
   });
 
-  return result;
+  // Request verification email (non-blocking - don't fail registration if email send fails)
+  try {
+    await requestVerification(result.userId);
+  } catch (error) {
+    // Log error but don't throw - registration succeeded, user can request verification later
+    console.error("Failed to send verification email during registration:", error);
+  }
+
+  // Remove userId from result before returning
+  const { userId: _, ...finalResult } = result as typeof result & { userId: string };
+  return finalResult;
 }
 
 export async function loginUser(
@@ -136,20 +157,39 @@ export async function loginUser(
 
   // Return user without passwordHash
   const { passwordHash: _, ...userResponse } = user;
-  return userResponse;
+  return {
+    id: userResponse.id,
+    email: userResponse.email,
+    name: userResponse.name,
+    language: userResponse.language,
+    emailVerifiedAt: userResponse.emailVerifiedAt,
+    isEmailVerified: !!userResponse.emailVerifiedAt,
+    createdAt: userResponse.createdAt,
+    updatedAt: userResponse.updatedAt,
+  };
 }
 
 export async function getUserById(userId: string): Promise<UserResponse | null> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      language: true,
+      emailVerifiedAt: true,
+      createdAt: true,
+      updatedAt: true,
+    },
   });
 
   if (!user) {
     return null;
   }
 
-  // Return user without passwordHash
-  const { passwordHash: _, ...userResponse } = user;
-  return userResponse;
+  return {
+    ...user,
+    isEmailVerified: !!user.emailVerifiedAt,
+  };
 }
 

@@ -1,8 +1,19 @@
 import { z } from "zod";
 import { loadEnv } from "@iauristi/shared";
+import { config } from "dotenv";
+import { resolve } from "path";
+
+// Load .env files before validating schema
+// Try service directory first, then root directory
+const serviceDir = process.cwd();
+const rootDir = resolve(serviceDir, "../..");
+config({ path: resolve(serviceDir, ".env") });
+config({ path: resolve(rootDir, ".env") });
 
 const envSchema = z.object({
-  NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+  NODE_ENV: z
+    .enum(["development", "production", "test"])
+    .default("development"),
   SERVICE_NAME: z.string().default("iam"),
   PORT: z.string().default("3001").transform(Number),
   // DATABASE_URL is required in production, optional in development (with fallback in prisma.ts)
@@ -87,9 +98,27 @@ const envSchema = z.object({
     .optional()
     .transform((val) => val === "true"),
   EVENTS_EXCHANGE: z.string().default("iauristi.events"),
+  RESEND_API_KEY: z
+    .string()
+    .optional()
+    .refine(
+      (val) => {
+        if (process.env.NODE_ENV === "production") {
+          return val !== undefined && val.trim() !== "";
+        }
+        return true;
+      },
+      {
+        message: "RESEND_API_KEY is required in production",
+      }
+    ),
+  RESEND_FROM_EMAIL: z.string().default("no-reply@iauristi.online"),
+  APP_PUBLIC_URL: z.string().default("https://iauristi.online"),
+  EMAIL_VERIFY_TOKEN_EXPIRES_MIN: z.string().default("60").transform(Number),
+  EMAIL_VERIFY_RESEND_COOLDOWN_SEC: z.string().default("60").transform(Number),
+  EMAIL_VERIFY_MAX_DAILY: z.string().default("5").transform(Number),
 });
 
 export type Env = z.infer<typeof envSchema>;
 
 export const env = loadEnv(envSchema);
-
