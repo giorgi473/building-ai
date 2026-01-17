@@ -22,6 +22,7 @@ import meRouter from "./modules/me/me.routes";
 import emailVerificationRouter from "./modules/emailVerification/emailVerification.routes";
 import passwordResetRouter from "./modules/passwordReset/passwordReset.routes";
 import passwordChangeRouter from "./modules/passwordChange/passwordChange.routes";
+import filesRouter from "./modules/files/files.routes";
 
 export function createApp(eventBus?: EventsEventBus): Express {
   const app = express();
@@ -53,6 +54,7 @@ export function createApp(eventBus?: EventsEventBus): Express {
   app.use("/auth", emailVerificationRouter);
   app.use("/auth", passwordResetRouter);
   app.use("/auth", passwordChangeRouter);
+  app.use(filesRouter);
   app.use("/orgs", orgsRouter);
   app.use("/orgs", inviteRouter);
   app.use("/orgs", membersRouter);

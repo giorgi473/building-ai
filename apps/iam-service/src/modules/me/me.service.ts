@@ -46,6 +46,7 @@ export async function updateProfile(
     name?: string | null;
     phone?: string | null;
     avatarUrl?: string | null;
+    avatarKey?: string | null;
     language?: "ka" | "en" | "ru";
     timezone?: string;
     accountType?: "person" | "lawyer" | "business_owner";
@@ -60,6 +61,9 @@ export async function updateProfile(
   }
   if (data.avatarUrl !== undefined) {
     updateData.avatarUrl = data.avatarUrl;
+  }
+  if (data.avatarKey !== undefined) {
+    updateData.avatarKey = data.avatarKey || null;
   }
   if (data.language !== undefined) {
     updateData.language = data.language;

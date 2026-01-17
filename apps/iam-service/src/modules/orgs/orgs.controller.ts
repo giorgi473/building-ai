@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import type { RequestWithId } from "@iauristi/shared";
-import { createOrgSchema } from "./orgs.schema";
-import { createOrg, getUserOrgs } from "./orgs.service";
+import { createOrgSchema, patchOrgSchema } from "./orgs.schema";
+import { createOrg, getUserOrgs, updateOrg } from "./orgs.service";
 import { unauthorized } from "@iauristi/shared";
 import { publishEvent } from "../../lib/events";
 
@@ -57,6 +57,50 @@ export async function getMe(
     const orgs = await getUserOrgs(req.user.userId);
 
     res.json(orgs);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateOrgHandler(
+  req: RequestWithId,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    if (!req.user) {
+      throw unauthorized("Authentication required");
+    }
+
+    const orgId = req.params.orgId;
+    if (!orgId) {
+      throw new Error("Organization ID is required");
+    }
+
+    const data = patchOrgSchema.parse(req.body);
+    const updatedOrg = await updateOrg(req.user.userId, orgId, data);
+
+    // Publish event if logo fields changed
+    const eventBus = req.app.locals.eventBus;
+    if (eventBus && (data.logoUrl !== undefined || data.logoKey !== undefined)) {
+      publishEvent(
+        eventBus,
+        "org.logo.updated",
+        {
+          orgId,
+          userId: req.user.userId,
+          logoUrl: updatedOrg.logoUrl,
+          logoKey: updatedOrg.logoKey,
+        },
+        req.requestId,
+        {
+          orgId,
+          userId: req.user.userId,
+        }
+      );
+    }
+
+    res.json(updatedOrg);
   } catch (error) {
     next(error);
   }

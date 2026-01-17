@@ -1,6 +1,6 @@
 import { prisma } from "../../lib/prisma";
 import { forbidden } from "@iauristi/shared";
-import type { CreateOrgInput, OrgWithMembership, UserOrgResponse } from "./orgs.schema";
+import type { CreateOrgInput, PatchOrgInput, OrgWithMembership, UserOrgResponse, OrgResponse } from "./orgs.schema";
 
 export async function createOrg(
   userId: string,
@@ -99,5 +99,48 @@ export async function countOwners(orgId: string): Promise<number> {
       role: "owner",
     },
   });
+}
+
+export async function updateOrg(
+  userId: string,
+  orgId: string,
+  data: PatchOrgInput
+): Promise<OrgResponse> {
+  // Verify user is owner
+  await ensureUserIsOwner(userId, orgId);
+
+  // Build update data
+  const updateData: {
+    name?: string;
+    logoUrl?: string | null;
+    logoKey?: string | null;
+  } = {};
+
+  if (data.name !== undefined) {
+    updateData.name = data.name;
+  }
+  if (data.logoUrl !== undefined) {
+    updateData.logoUrl = data.logoUrl || null;
+  }
+  if (data.logoKey !== undefined) {
+    updateData.logoKey = data.logoKey || null;
+  }
+
+  // Update organization
+  const org = await prisma.organization.update({
+    where: { id: orgId },
+    data: updateData,
+    select: {
+      id: true,
+      name: true,
+      type: true,
+      logoUrl: true,
+      logoKey: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  return org;
 }
 

@@ -46,6 +46,7 @@ model User {
   name         String?
   phone        String?
   avatarUrl    String?
+  avatarKey    String?
   language     Language        @default(ka)
   timezone     String          @default("Asia/Tbilisi")
   accountType  AccountType     @default(person)
@@ -66,6 +67,8 @@ model Organization {
   id          String       @id @default(uuid())
   name        String
   type        OrgType
+  logoUrl     String?
+  logoKey     String?
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   memberships Membership[]

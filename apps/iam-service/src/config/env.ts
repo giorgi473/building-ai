@@ -123,6 +123,72 @@ const envSchema = z.object({
     .default("60")
     .transform(Number),
   PASSWORD_RESET_MAX_DAILY: z.string().default("5").transform(Number),
+  // S3 Storage Configuration
+  S3_BUCKET: z
+    .string()
+    .optional()
+    .refine(
+      (val) => {
+        if (process.env.NODE_ENV === "production") {
+          return val !== undefined && val.trim() !== "";
+        }
+        return true;
+      },
+      {
+        message: "S3_BUCKET is required in production",
+      }
+    ),
+  S3_REGION: z.string().default("auto"),
+  S3_ACCESS_KEY_ID: z
+    .string()
+    .optional()
+    .refine(
+      (val) => {
+        if (process.env.NODE_ENV === "production") {
+          return val !== undefined && val.trim() !== "";
+        }
+        return true;
+      },
+      {
+        message: "S3_ACCESS_KEY_ID is required in production",
+      }
+    ),
+  S3_SECRET_ACCESS_KEY: z
+    .string()
+    .optional()
+    .refine(
+      (val) => {
+        if (process.env.NODE_ENV === "production") {
+          return val !== undefined && val.trim() !== "";
+        }
+        return true;
+      },
+      {
+        message: "S3_SECRET_ACCESS_KEY is required in production",
+      }
+    ),
+  S3_ENDPOINT: z.string().optional(),
+  S3_FORCE_PATH_STYLE: z
+    .string()
+    .optional()
+    .transform((val) => val === "true"),
+  S3_PUBLIC_BASE_URL: z
+    .string()
+    .optional()
+    .refine(
+      (val) => {
+        if (process.env.NODE_ENV === "production") {
+          return val !== undefined && val.trim() !== "";
+        }
+        return true;
+      },
+      {
+        message: "S3_PUBLIC_BASE_URL is required in production",
+      }
+    ),
+  UPLOAD_URL_EXPIRES_SEC: z.string().default("120").transform(Number),
+  UPLOAD_MAX_BYTES_AVATAR: z.string().default("5000000").transform(Number),
+  UPLOAD_MAX_BYTES_ORG_LOGO: z.string().default("5000000").transform(Number),
 });
 
 export type Env = z.infer<typeof envSchema>;

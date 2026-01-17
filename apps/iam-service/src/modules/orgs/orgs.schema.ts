@@ -7,6 +7,12 @@ export const createOrgSchema = z.object({
   type: orgTypeEnum,
 });
 
+export const patchOrgSchema = z.object({
+  name: z.string().min(1).optional(),
+  logoUrl: z.string().url().optional(),
+  logoKey: z.string().optional(),
+});
+
 export const memberRoleEnum = z.enum([
   "owner",
   "lawyer",
@@ -19,6 +25,8 @@ export const orgResponseSchema = z.object({
   id: z.string(),
   name: z.string(),
   type: z.string(),
+  logoUrl: z.string().nullable(),
+  logoKey: z.string().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
 });
@@ -47,6 +55,7 @@ export const userOrgResponseSchema = z.object({
 });
 
 export type CreateOrgInput = z.infer<typeof createOrgSchema>;
+export type PatchOrgInput = z.infer<typeof patchOrgSchema>;
 export type OrgResponse = z.infer<typeof orgResponseSchema>;
 export type MembershipResponse = z.infer<typeof membershipResponseSchema>;
 export type OrgWithMembership = z.infer<typeof orgWithMembershipSchema>;

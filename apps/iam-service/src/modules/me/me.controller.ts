@@ -45,13 +45,15 @@ export async function patchProfileHandler(
     if (data.name !== undefined) changed.push("name");
     if (data.phone !== undefined) changed.push("phone");
     if (data.avatarUrl !== undefined) changed.push("avatarUrl");
+    if (data.avatarKey !== undefined) changed.push("avatarKey");
     if (data.language !== undefined) changed.push("language");
     if (data.timezone !== undefined) changed.push("timezone");
     if (data.accountType !== undefined) changed.push("accountType");
 
-    // Publish event (non-blocking)
+    // Publish events (non-blocking)
     const eventBus = req.app.locals.eventBus;
     if (eventBus && changed.length > 0) {
+      // Publish general profile updated event
       publishEvent(
         eventBus,
         "user.profile.updated",
@@ -64,6 +66,23 @@ export async function patchProfileHandler(
           userId: req.user.userId,
         }
       );
+
+      // Publish avatar updated event if avatar fields changed
+      if (data.avatarUrl !== undefined || data.avatarKey !== undefined) {
+        publishEvent(
+          eventBus,
+          "user.avatar.updated",
+          {
+            userId: req.user.userId,
+            avatarUrl: updatedProfile.avatarUrl,
+            avatarKey: data.avatarKey || null,
+          },
+          req.requestId,
+          {
+            userId: req.user.userId,
+          }
+        );
+      }
     }
 
     res.json(updatedProfile);
