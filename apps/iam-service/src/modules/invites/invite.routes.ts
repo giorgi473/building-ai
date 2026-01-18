@@ -197,6 +197,17 @@ router.post("/invites/accept", requireAuth, acceptInviteHandler);
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Error'
+ *       429:
+ *         description: Too many requests (rate limit exceeded)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *         headers:
+ *           Retry-After:
+ *             description: Seconds to wait before retrying
+ *             schema:
+ *               type: integer
  */
 router.post(
   "/:orgId/invites/link",
@@ -220,7 +231,7 @@ router.post(
  *         description: Invite token from the invite URL
  *     responses:
  *       200:
- *         description: Invite preview information
+ *         description: Invite preview information (always returns 200, check 'valid' field)
  *         content:
  *           application/json:
  *             schema:
@@ -231,7 +242,8 @@ router.post(
  *                   description: Whether the invite token is valid
  *                 org:
  *                   type: object
- *                   description: Organization information (only if valid)
+ *                   nullable: true
+ *                   description: Organization information (only present if valid=true)
  *                   properties:
  *                     id:
  *                       type: string
@@ -243,21 +255,28 @@ router.post(
  *                       nullable: true
  *                 role:
  *                   type: string
- *                   description: Role for the invite (only if valid)
+ *                   nullable: true
+ *                   description: Role for the invite (only present if valid=true)
  *                 expiresAt:
  *                   type: string
  *                   format: date-time
- *                   description: When the invite expires (only if valid)
- *       200:
- *         description: Invalid or expired token (generic response)
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 valid:
- *                   type: boolean
- *                   example: false
+ *                   nullable: true
+ *                   description: When the invite expires (only present if valid=true)
+ *             examples:
+ *               valid:
+ *                 summary: Valid token
+ *                 value:
+ *                   valid: true
+ *                   org:
+ *                     id: "123e4567-e89b-12d3-a456-426614174000"
+ *                     name: "Example Organization"
+ *                     logoUrl: null
+ *                   role: "lawyer"
+ *                   expiresAt: "2026-01-18T12:00:00Z"
+ *               invalid:
+ *                 summary: Invalid or expired token
+ *                 value:
+ *                   valid: false
  */
 router.get("/invites/preview", previewInviteHandler);
 

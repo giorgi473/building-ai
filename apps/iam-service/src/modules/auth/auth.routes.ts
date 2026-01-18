@@ -38,6 +38,17 @@ const router = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Error'
+ *       429:
+ *         description: Too many requests (rate limit exceeded)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *         headers:
+ *           Retry-After:
+ *             description: Seconds to wait before retrying
+ *             schema:
+ *               type: integer
  */
 router.post(
   "/register",
@@ -88,6 +99,17 @@ router.post(
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Error'
+ *       429:
+ *         description: Too many requests (rate limit exceeded)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *         headers:
+ *           Retry-After:
+ *             description: Seconds to wait before retrying
+ *             schema:
+ *               type: integer
  */
 router.post(
   "/login",
@@ -134,6 +156,17 @@ router.post(
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Error'
+ *       429:
+ *         description: Too many requests (rate limit exceeded)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *         headers:
+ *           Retry-After:
+ *             description: Seconds to wait before retrying
+ *             schema:
+ *               type: integer
  */
 router.post(
   "/refresh",
@@ -167,6 +200,17 @@ router.post(
  *                 message:
  *                   type: string
  *                   example: Logged out successfully
+ *       429:
+ *         description: Too many requests (rate limit exceeded)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *         headers:
+ *           Retry-After:
+ *             description: Seconds to wait before retrying
+ *             schema:
+ *               type: integer
  */
 router.post(
   "/logout",

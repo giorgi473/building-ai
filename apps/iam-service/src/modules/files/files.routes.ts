@@ -88,6 +88,17 @@ const router = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Error'
+ *       429:
+ *         description: Too many requests (rate limit exceeded)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *         headers:
+ *           Retry-After:
+ *             description: Seconds to wait before retrying
+ *             schema:
+ *               type: integer
  */
 router.post(
   "/files/upload-url",
@@ -165,6 +176,17 @@ router.post(
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Error'
+ *       429:
+ *         description: Too many requests (rate limit exceeded)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *         headers:
+ *           Retry-After:
+ *             description: Seconds to wait before retrying
+ *             schema:
+ *               type: integer
  */
 router.post(
   "/files/finalize",

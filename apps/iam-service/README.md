@@ -11,6 +11,12 @@ This guide provides comprehensive instructions for testing the IAM Service API e
 - [Endpoints](#endpoints)
   - [Health & Ready](#health--ready)
   - [Authentication](#authentication)
+  - [Email Verification](#email-verification)
+  - [Password Reset](#password-reset)
+  - [Password Change](#password-change)
+  - [User Profile](#user-profile)
+  - [User Settings](#user-settings)
+  - [Files](#files)
   - [Organizations](#organizations)
   - [Invites](#invites)
   - [Members](#members)
@@ -333,6 +339,435 @@ Authorization: Bearer <accessToken>
 
 ---
 
+### Email Verification
+
+#### Request Email Verification
+```
+POST /auth/verify-email/request
+```
+
+**Headers**:
+```
+Authorization: Bearer <accessToken>
+```
+
+**Body**: None
+
+**Expected Response** (200):
+```json
+{
+  "sent": true
+}
+```
+
+**Notes**:
+- Requires authentication
+- Sends verification email to user's email address
+- Rate limited: 5 requests per 10 minutes per user
+
+---
+
+#### Confirm Email Verification
+```
+POST /auth/verify-email/confirm
+```
+
+**Headers**:
+```
+Content-Type: application/json
+```
+
+**Body**:
+```json
+{
+  "token": "verification-token-from-email"
+}
+```
+
+**Expected Response** (200):
+```json
+{
+  "verified": true
+}
+```
+
+**Notes**:
+- Public endpoint (no auth required)
+- Token is from verification email
+- Rate limited: 20 requests per 10 minutes per IP
+
+---
+
+### Password Reset
+
+#### Request Password Reset
+```
+POST /auth/password-reset/request
+```
+
+**Headers**:
+```
+Content-Type: application/json
+```
+
+**Body**:
+```json
+{
+  "email": "user@example.com"
+}
+```
+
+**Expected Response** (200):
+```json
+{
+  "sent": true
+}
+```
+
+**Notes**:
+- Public endpoint (no auth required)
+- Always returns success to prevent email enumeration
+- Rate limited: 5 requests per hour per IP
+
+---
+
+#### Confirm Password Reset
+```
+POST /auth/password-reset/confirm
+```
+
+**Headers**:
+```
+Content-Type: application/json
+```
+
+**Body**:
+```json
+{
+  "token": "password-reset-token-from-email",
+  "newPassword": "NewPassword123"
+}
+```
+
+**Validation**:
+- `token`: Required, min 10 characters
+- `newPassword`: Required, min 8 characters, max 72 characters, must contain at least one letter and one number
+
+**Expected Response** (200):
+```json
+{
+  "reset": true
+}
+```
+
+**Notes**:
+- Public endpoint (no auth required)
+- Token is from password reset email
+- Rate limited: 10 requests per 10 minutes per IP
+
+---
+
+### Password Change
+
+#### Change Password (Authenticated)
+```
+POST /auth/password/change
+```
+
+**Headers**:
+```
+Authorization: Bearer <accessToken>
+Content-Type: application/json
+```
+
+**Body**:
+```json
+{
+  "currentPassword": "CurrentPassword123",
+  "newPassword": "NewPassword456"
+}
+```
+
+**Validation**:
+- `currentPassword`: Required
+- `newPassword`: Required, min 8 characters, max 72 characters, must be different from current password, must contain at least one letter and one number
+
+**Expected Response** (200):
+```json
+{
+  "changed": true
+}
+```
+
+**Notes**:
+- Requires authentication
+- All refresh tokens are revoked after password change (forces re-login everywhere)
+
+---
+
+### User Profile
+
+#### Get Profile
+```
+GET /me/profile
+```
+
+**Headers**:
+```
+Authorization: Bearer <accessToken>
+```
+
+**Expected Response** (200):
+```json
+{
+  "id": "uuid",
+  "email": "user@example.com",
+  "name": "John Doe",
+  "phone": "+995555123456",
+  "avatarUrl": "https://cdn.iauristi.ai/users/123/avatar/uuid.png",
+  "language": "ka",
+  "timezone": "Asia/Tbilisi",
+  "accountType": "person",
+  "createdAt": "2024-01-01T00:00:00.000Z"
+}
+```
+
+---
+
+#### Update Profile
+```
+PATCH /me/profile
+```
+
+**Headers**:
+```
+Authorization: Bearer <accessToken>
+Content-Type: application/json
+```
+
+**Body** (all fields optional):
+```json
+{
+  "name": "John Doe",
+  "phone": "+995555123456",
+  "avatarUrl": "https://cdn.iauristi.ai/users/123/avatar/uuid.png",
+  "avatarKey": "users/123/avatar/uuid.png",
+  "language": "ka",
+  "timezone": "Asia/Tbilisi",
+  "accountType": "person"
+}
+```
+
+**Validation**:
+- `name`: Min 2, max 80 characters
+- `phone`: Min 5, max 30 characters
+- `avatarUrl`: Valid URL format
+- `language`: One of: `"ka"`, `"en"`, `"ru"`
+- `timezone`: Min 3, max 64 characters
+- `accountType`: One of: `"person"`, `"lawyer"`, `"business_owner"`
+
+**Expected Response** (200):
+```json
+{
+  "id": "uuid",
+  "email": "user@example.com",
+  "name": "John Doe",
+  "phone": "+995555123456",
+  "avatarUrl": "https://cdn.iauristi.ai/users/123/avatar/uuid.png",
+  "language": "ka",
+  "timezone": "Asia/Tbilisi",
+  "accountType": "person",
+  "createdAt": "2024-01-01T00:00:00.000Z"
+}
+```
+
+---
+
+#### Delete Avatar
+```
+DELETE /me/avatar
+```
+
+**Headers**:
+```
+Authorization: Bearer <accessToken>
+```
+
+**Expected Response** (200):
+```json
+{
+  "id": "uuid",
+  "email": "user@example.com",
+  "name": "John Doe",
+  "phone": "+995555123456",
+  "avatarUrl": null,
+  "language": "ka",
+  "timezone": "Asia/Tbilisi",
+  "accountType": "person",
+  "createdAt": "2024-01-01T00:00:00.000Z"
+}
+```
+
+**Notes**:
+- Deletes avatar from S3 and clears avatarUrl/avatarKey from database
+
+---
+
+### User Settings
+
+#### Get Settings
+```
+GET /me/settings
+```
+
+**Headers**:
+```
+Authorization: Bearer <accessToken>
+```
+
+**Expected Response** (200):
+```json
+{
+  "notifications": {
+    "productUpdates": true,
+    "security": true,
+    "caseReminders": false,
+    "agentResults": true,
+    "marketing": false
+  },
+  "preferences": {},
+  "defaultOrgId": "uuid-or-null"
+}
+```
+
+---
+
+#### Update Settings
+```
+PATCH /me/settings
+```
+
+**Headers**:
+```
+Authorization: Bearer <accessToken>
+Content-Type: application/json
+```
+
+**Body** (all fields optional):
+```json
+{
+  "notifications": {
+    "productUpdates": true,
+    "security": true,
+    "caseReminders": false
+  },
+  "preferences": {
+    "theme": "dark"
+  },
+  "defaultOrgId": "uuid-or-null"
+}
+```
+
+**Validation**:
+- `defaultOrgId`: Must be UUID of an organization the user is a member of, or `null`
+
+**Expected Response** (200):
+```json
+{
+  "notifications": {
+    "productUpdates": true,
+    "security": true,
+    "caseReminders": false
+  },
+  "preferences": {
+    "theme": "dark"
+  },
+  "defaultOrgId": "uuid-or-null"
+}
+```
+
+---
+
+### Files
+
+#### Get Upload URL
+```
+POST /files/upload-url
+```
+
+**Headers**:
+```
+Authorization: Bearer <accessToken>
+Content-Type: application/json
+```
+
+**Body**:
+```json
+{
+  "kind": "avatar",
+  "mimeType": "image/png",
+  "orgId": "uuid-required-for-org_logo"
+}
+```
+
+**Validation**:
+- `kind`: Required, one of: `"avatar"`, `"org_logo"`
+- `mimeType`: Required, one of: `"image/png"`, `"image/jpeg"`, `"image/webp"`
+- `orgId`: Required when `kind` is `"org_logo"`, must be UUID of organization user owns
+
+**Expected Response** (200):
+```json
+{
+  "uploadUrl": "https://s3.amazonaws.com/bucket/key?X-Amz-Algorithm=...",
+  "fileUrl": "https://cdn.iauristi.ai/users/123/avatar/uuid.png",
+  "key": "users/123/avatar/uuid.png",
+  "expiresIn": 120,
+  "maxBytes": 5000000
+}
+```
+
+**Notes**:
+- Requires authentication
+- Rate limited: 30 requests per 10 minutes per user
+- Upload URL expires in 120 seconds
+- Max file size: 5MB for avatar, 5MB for org logo
+
+---
+
+#### Finalize Upload
+```
+POST /files/finalize
+```
+
+**Headers**:
+```
+Authorization: Bearer <accessToken>
+Content-Type: application/json
+```
+
+**Body**:
+```json
+{
+  "key": "users/123/avatar/uuid.png"
+}
+```
+
+**Expected Response** (200):
+```json
+{
+  "valid": true,
+  "size": 102400,
+  "contentType": "image/png"
+}
+```
+
+**Notes**:
+- Requires authentication
+- Validates that file was uploaded successfully to S3
+- Rate limited: 60 requests per 10 minutes per user
+
+---
+
 ### Organizations
 
 #### Create Organization
@@ -542,6 +977,87 @@ x-org-id: <orgId>
 - Requires `owner` role in the organization
 - `orgId` in URL must match `x-org-id` header
 - Status can be: `"pending"`, `"accepted"`, `"revoked"`, `"expired"`
+
+---
+
+#### Create Invite Link (QR-Friendly)
+```
+POST /orgs/:orgId/invites/link
+```
+
+**Headers**:
+```
+Authorization: Bearer <accessToken>
+Content-Type: application/json
+```
+
+**URL Parameters**:
+- `orgId`: Organization UUID
+
+**Body**:
+```json
+{
+  "email": "invitee@example.com",
+  "role": "lawyer",
+  "expiresInDays": 7
+}
+```
+
+**Validation**:
+- `email`: Valid email format (automatically lowercased)
+- `role`: One of: `"owner"`, `"lawyer"`, `"paralegal"`, `"staff"`, `"client"` (default: `"lawyer"`)
+- `expiresInDays`: Integer between 1-30 (default: 7)
+
+**Expected Response** (201):
+```json
+{
+  "inviteUrl": "https://iauristi.online/invite?token=...",
+  "expiresAt": "2024-01-08T00:00:00.000Z"
+}
+```
+
+**Notes**:
+- Requires `owner` role in the organization (verified in service)
+- Returns QR-friendly URL instead of raw token
+- Token is never logged
+
+---
+
+#### Preview Invite (Public)
+```
+GET /orgs/invites/preview?token=...
+```
+
+**Headers**: None
+
+**Query Parameters**:
+- `token`: Invite token from the invite URL
+
+**Expected Response** (200):
+```json
+{
+  "valid": true,
+  "org": {
+    "id": "uuid",
+    "name": "My Law Firm",
+    "logoUrl": null
+  },
+  "role": "lawyer",
+  "expiresAt": "2024-01-08T00:00:00.000Z"
+}
+```
+
+**Invalid Token Response** (200):
+```json
+{
+  "valid": false
+}
+```
+
+**Notes**:
+- Public endpoint (no auth required)
+- Returns minimal org info if token is valid
+- Generic `{ valid: false }` for invalid/expired tokens (no info leakage)
 
 ---
 
@@ -835,11 +1351,31 @@ IAM Service
 │   ├── Refresh Token
 │   ├── Logout
 │   └── Get Me
+├── Email Verification
+│   ├── Request Verification
+│   └── Confirm Verification
+├── Password Reset
+│   ├── Request Reset
+│   └── Confirm Reset
+├── Password Change
+│   └── Change Password
+├── User Profile
+│   ├── Get Profile
+│   ├── Update Profile
+│   └── Delete Avatar
+├── User Settings
+│   ├── Get Settings
+│   └── Update Settings
+├── Files
+│   ├── Get Upload URL
+│   └── Finalize Upload
 ├── Organizations
 │   ├── Create Organization
 │   └── Get My Organizations
 ├── Invites
 │   ├── Create Invite
+│   ├── Create Invite Link
+│   ├── Preview Invite
 │   ├── Accept Invite
 │   ├── List Invites
 │   └── Revoke Invite
@@ -857,13 +1393,26 @@ IAM Service
 1. **Health Check**: `GET /health`
 2. **Register**: `POST /auth/register` → Save `accessToken` and `orgId`
 3. **Get Me**: `GET /auth/me` → Verify user data
-4. **Create Organization**: `POST /orgs` → Save new `orgId`
-5. **Create Invite**: `POST /orgs/:orgId/invites` → Save `inviteToken`
-6. **Login as Invitee**: `POST /auth/login` → Use different user
-7. **Accept Invite**: `POST /orgs/invites/accept` → Use saved `inviteToken`
-8. **List Members**: `GET /orgs/:orgId/members` → Verify invitee is member
-9. **Update Lawyer Profile**: `PUT /lawyer-profile/me` → Set fields
-10. **Get Lawyer Profile**: `GET /lawyer-profile/me` → Verify profile
+4. **Request Email Verification**: `POST /auth/verify-email/request` → Check email
+5. **Confirm Email Verification**: `POST /auth/verify-email/confirm` → Use token from email
+6. **Get Profile**: `GET /me/profile` → View profile
+7. **Update Profile**: `PATCH /me/profile` → Update name, phone, etc.
+8. **Get Upload URL**: `POST /files/upload-url` → Get S3 upload URL for avatar
+9. **Finalize Upload**: `POST /files/finalize` → Validate file upload
+10. **Update Profile with Avatar**: `PATCH /me/profile` → Set avatarUrl and avatarKey
+11. **Get Settings**: `GET /me/settings` → View settings
+12. **Update Settings**: `PATCH /me/settings` → Update preferences
+13. **Create Organization**: `POST /orgs` → Save new `orgId`
+14. **Create Invite Link**: `POST /orgs/:orgId/invites/link` → Get QR-friendly URL
+15. **Preview Invite**: `GET /orgs/invites/preview?token=...` → View org info (public)
+16. **Login as Invitee**: `POST /auth/login` → Use different user
+17. **Accept Invite**: `POST /orgs/invites/accept` → Use token from invite link
+18. **List Members**: `GET /orgs/:orgId/members` → Verify invitee is member
+19. **Update Lawyer Profile**: `PUT /lawyer-profile/me` → Set fields
+20. **Get Lawyer Profile**: `GET /lawyer-profile/me` → Verify profile
+21. **Change Password**: `POST /auth/password/change` → Update password
+22. **Request Password Reset**: `POST /auth/password-reset/request` → Test reset flow
+23. **Confirm Password Reset**: `POST /auth/password-reset/confirm` → Reset password
 
 ### 7. Error Handling
 

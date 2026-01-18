@@ -54,7 +54,7 @@ const router = Router();
  *               $ref: '#/components/schemas/Error'
  */
 router.post(
-  "/auth/password-reset/request",
+  "/password-reset/request",
   rateLimit({
     name: "passwordReset.request",
     limit: 5,
@@ -112,7 +112,7 @@ router.post(
  *               $ref: '#/components/schemas/Error'
  */
 router.post(
-  "/auth/password-reset/confirm",
+  "/password-reset/confirm",
   rateLimit({
     name: "passwordReset.confirm",
     limit: 10,

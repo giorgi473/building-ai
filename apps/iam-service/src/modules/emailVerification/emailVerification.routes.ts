@@ -50,7 +50,7 @@ const router = Router();
  *               $ref: '#/components/schemas/Error'
  */
 router.post(
-  "/auth/verify-email/request",
+  "/verify-email/request",
   requireAuth,
   rateLimit({
     name: "emailVerification.request",
@@ -107,7 +107,7 @@ router.post(
  *               $ref: '#/components/schemas/Error'
  */
 router.post(
-  "/auth/verify-email/confirm",
+  "/verify-email/confirm",
   rateLimit({
     name: "emailVerification.confirm",
     limit: 20,

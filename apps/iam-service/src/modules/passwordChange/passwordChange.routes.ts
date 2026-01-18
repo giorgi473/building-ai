@@ -58,7 +58,7 @@ const router = Router();
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.post("/auth/password/change", requireAuth, changePasswordHandler);
+router.post("/password/change", requireAuth, changePasswordHandler);
 
 export default router;
 

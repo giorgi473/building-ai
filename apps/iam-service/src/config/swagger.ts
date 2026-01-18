@@ -484,6 +484,84 @@ const options: swaggerJsdoc.Options = {
             },
           },
         },
+        ProfileResponse: {
+          type: "object",
+          properties: {
+            id: {
+              type: "string",
+              format: "uuid",
+            },
+            email: {
+              type: "string",
+              format: "email",
+            },
+            name: {
+              type: "string",
+              nullable: true,
+            },
+            phone: {
+              type: "string",
+              nullable: true,
+            },
+            avatarUrl: {
+              type: "string",
+              format: "uri",
+              nullable: true,
+            },
+            language: {
+              type: "string",
+              enum: ["ka", "en", "ru"],
+            },
+            timezone: {
+              type: "string",
+            },
+            accountType: {
+              type: "string",
+              enum: ["person", "lawyer", "business_owner"],
+            },
+            createdAt: {
+              type: "string",
+              format: "date-time",
+            },
+          },
+        },
+        SettingsResponse: {
+          type: "object",
+          properties: {
+            notifications: {
+              type: "object",
+              description: "Notification preferences",
+            },
+            preferences: {
+              type: "object",
+              description: "User preferences",
+            },
+            defaultOrgId: {
+              type: "string",
+              format: "uuid",
+              nullable: true,
+            },
+          },
+        },
+        PatchSettingsRequest: {
+          type: "object",
+          properties: {
+            notifications: {
+              type: "object",
+              description: "Notification preferences to update",
+            },
+            preferences: {
+              type: "object",
+              description: "User preferences to update",
+            },
+            defaultOrgId: {
+              type: "string",
+              format: "uuid",
+              nullable: true,
+              description: "Default organization ID (must be an org the user is a member of)",
+            },
+          },
+        },
       },
     },
     tags: [
@@ -494,6 +572,26 @@ const options: swaggerJsdoc.Options = {
       {
         name: "Authentication",
         description: "User authentication and authorization",
+      },
+      {
+        name: "Email Verification",
+        description: "Email verification management",
+      },
+      {
+        name: "Password Reset",
+        description: "Password reset functionality",
+      },
+      {
+        name: "User Profile",
+        description: "User profile management",
+      },
+      {
+        name: "User Settings",
+        description: "User settings management",
+      },
+      {
+        name: "Files",
+        description: "File upload and management",
       },
       {
         name: "Organizations",
