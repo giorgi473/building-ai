@@ -36,7 +36,17 @@ const envSchema = z.object({
   LOG_LEVEL: z.string().optional(),
   CORS_ORIGIN: z.string().optional(),
   QDRANT_URL: z.string().optional(),
-  REDIS_URL: z.string().optional(),
+  REDIS_URL: z.string().default("redis://localhost:6379"),
+  REDIS_ENABLED: z
+    .string()
+    .optional()
+    .default("true")
+    .transform((val) => val === "true"),
+  RATE_LIMIT_ENABLED: z
+    .string()
+    .optional()
+    .default("true")
+    .transform((val) => val === "true"),
   JWT_SECRET: z
     .string()
     .optional()

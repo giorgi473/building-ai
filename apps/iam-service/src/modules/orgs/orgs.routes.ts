@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { create, getMe, updateOrgHandler } from "./orgs.controller";
+import { create, getMe, updateOrgHandler, deleteLogoHandler } from "./orgs.controller";
 import { requireAuth } from "../../middleware/requireAuth";
 
 const router = Router();
@@ -133,6 +133,51 @@ router.get("/me", requireAuth, getMe);
  *               $ref: '#/components/schemas/Error'
  */
 router.patch("/:orgId", requireAuth, updateOrgHandler);
+
+/**
+ * @swagger
+ * /orgs/{orgId}/logo:
+ *   delete:
+ *     summary: Delete organization logo
+ *     description: Deletes the organization's logo from S3 and clears logoUrl and logoKey from the database. Only organization owners can delete logos.
+ *     tags: [Organizations]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: orgId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: Organization ID
+ *     responses:
+ *       200:
+ *         description: Logo deleted successfully, returns updated organization
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/OrgResponse'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       403:
+ *         description: Forbidden - user is not an owner of the organization
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Organization not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.delete("/:orgId/logo", requireAuth, deleteLogoHandler);
 
 export default router;
 

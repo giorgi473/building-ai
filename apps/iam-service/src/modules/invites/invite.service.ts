@@ -6,9 +6,11 @@ import {
   hashInviteToken,
   verifyInviteToken,
 } from "../../lib/inviteToken";
+import { env } from "../../config/env";
 import type {
   CreateInviteInput,
   AcceptInviteInput,
+  CreateInviteLinkInput,
 } from "./invite.schema";
 
 export interface CreateInviteResult {
@@ -293,4 +295,90 @@ export async function listInvites(
       status,
     };
   });
+}
+
+export async function createInviteLink(
+  orgId: string,
+  createdByUserId: string,
+  data: CreateInviteLinkInput
+): Promise<{
+  inviteId: string;
+  inviteUrl: string;
+  expiresAt: Date;
+}> {
+  // Reuse existing createInvite logic
+  const result = await createInvite(orgId, createdByUserId, {
+    email: data.email,
+    role: data.role,
+    expiresInDays: data.expiresInDays,
+  });
+
+  // Build invite URL (never log the token)
+  const inviteUrl = `${env.APP_PUBLIC_URL}/invite?token=${result.inviteToken}`;
+
+  return {
+    inviteId: result.inviteId,
+    inviteUrl,
+    expiresAt: result.expiresAt,
+  };
+}
+
+export async function previewInvite(token: string): Promise<{
+  valid: boolean;
+  org?: {
+    id: string;
+    name: string;
+    logoUrl: string | null;
+  };
+  role?: string;
+  expiresAt?: Date;
+}> {
+  // Find all invites that are not yet accepted/revoked
+  const invites = await prisma.orgInvite.findMany({
+    where: {
+      acceptedAt: null,
+      revokedAt: null,
+    },
+    include: {
+      org: {
+        select: {
+          id: true,
+          name: true,
+          logoUrl: true,
+        },
+      },
+    },
+  });
+
+  // Verify token against each invite's hash
+  let invite = null;
+  for (const inv of invites) {
+    // Check expiration first
+    if (inv.expiresAt < new Date()) {
+      continue; // Skip expired invites
+    }
+
+    const isValid = await verifyInviteToken(token, inv.tokenHash);
+    if (isValid) {
+      invite = inv;
+      break;
+    }
+  }
+
+  // If no valid invite found, return generic invalid response
+  if (!invite) {
+    return { valid: false };
+  }
+
+  // Return minimal org info
+  return {
+    valid: true,
+    org: {
+      id: invite.org.id,
+      name: invite.org.name,
+      logoUrl: invite.org.logoUrl,
+    },
+    role: invite.role,
+    expiresAt: invite.expiresAt,
+  };
 }

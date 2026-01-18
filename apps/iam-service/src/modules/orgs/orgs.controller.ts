@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import type { RequestWithId } from "@iauristi/shared";
 import { createOrgSchema, patchOrgSchema } from "./orgs.schema";
-import { createOrg, getUserOrgs, updateOrg } from "./orgs.service";
+import { createOrg, getUserOrgs, updateOrg, deleteLogo } from "./orgs.service";
 import { unauthorized } from "@iauristi/shared";
 import { publishEvent } from "../../lib/events";
 
@@ -91,6 +91,49 @@ export async function updateOrgHandler(
           userId: req.user.userId,
           logoUrl: updatedOrg.logoUrl,
           logoKey: updatedOrg.logoKey,
+        },
+        req.requestId,
+        {
+          orgId,
+          userId: req.user.userId,
+        }
+      );
+    }
+
+    res.json(updatedOrg);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteLogoHandler(
+  req: RequestWithId,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    if (!req.user) {
+      throw unauthorized("Authentication required");
+    }
+
+    const orgId = req.params.orgId;
+    if (!orgId) {
+      throw new Error("Organization ID is required");
+    }
+
+    const updatedOrg = await deleteLogo(req.user.userId, orgId);
+
+    // Publish logo updated event
+    const eventBus = req.app.locals.eventBus;
+    if (eventBus) {
+      publishEvent(
+        eventBus,
+        "org.logo.updated",
+        {
+          orgId,
+          userId: req.user.userId,
+          logoUrl: null,
+          logoKey: null,
         },
         req.requestId,
         {

@@ -1,6 +1,9 @@
 import { Router } from "express";
 import { requireAuth } from "../../middleware/requireAuth";
-import { createUploadUrlHandler } from "./files.controller";
+import { createUploadUrlHandler, finalizeUploadHandler } from "./files.controller";
+import { rateLimit } from "@iauristi/shared";
+import { env } from "../../config/env";
+import type { RequestWithId } from "@iauristi/shared";
 
 const router = Router();
 
@@ -86,7 +89,100 @@ const router = Router();
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.post("/files/upload-url", requireAuth, createUploadUrlHandler);
+router.post(
+  "/files/upload-url",
+  requireAuth,
+  rateLimit({
+    name: "files.uploadUrl",
+    limit: 30,
+    windowSec: 600, // 10 minutes
+    keyGenerator: (req: RequestWithId) => {
+      if (req.user?.userId) {
+        return `user:${req.user.userId}`;
+      }
+      return `ip:${req.ip || "unknown"}`;
+    },
+    enabled: env.RATE_LIMIT_ENABLED && env.REDIS_ENABLED,
+  }),
+  createUploadUrlHandler
+);
+
+/**
+ * @swagger
+ * /files/finalize:
+ *   post:
+ *     summary: Finalize file upload
+ *     description: Validates that a file was successfully uploaded to S3 by checking if the object exists and validating its size. Can be called after uploading to ensure the upload succeeded before updating profile/org records.
+ *     tags: [Files]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - key
+ *             properties:
+ *               key:
+ *                 type: string
+ *                 description: S3 object key to validate
+ *                 example: "users/123/avatar/uuid.png"
+ *     responses:
+ *       200:
+ *         description: Validation result
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 valid:
+ *                   type: boolean
+ *                   description: Whether the file is valid (exists and size is within limits)
+ *                   example: true
+ *                 size:
+ *                   type: number
+ *                   description: File size in bytes (if object exists)
+ *                   example: 102400
+ *                 contentType:
+ *                   type: string
+ *                   description: Content type of the file (if object exists)
+ *                   example: "image/png"
+ *                 error:
+ *                   type: string
+ *                   description: Error message if validation failed
+ *                   example: "Object not found"
+ *       400:
+ *         description: Validation error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.post(
+  "/files/finalize",
+  requireAuth,
+  rateLimit({
+    name: "files.finalize",
+    limit: 60,
+    windowSec: 600, // 10 minutes
+    keyGenerator: (req: RequestWithId) => {
+      if (req.user?.userId) {
+        return `user:${req.user.userId}`;
+      }
+      return `ip:${req.ip || "unknown"}`;
+    },
+    enabled: env.RATE_LIMIT_ENABLED && env.REDIS_ENABLED,
+  }),
+  finalizeUploadHandler
+);
 
 export default router;
 

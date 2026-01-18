@@ -28,6 +28,19 @@ export const uploadUrlResponseSchema = z.object({
   maxBytes: z.number(),
 });
 
+export const finalizeUploadRequestSchema = z.object({
+  key: z.string().min(1, "Key is required"),
+});
+
+export const finalizeUploadResponseSchema = z.object({
+  valid: z.boolean(),
+  size: z.number().optional(),
+  contentType: z.string().optional(),
+  error: z.string().optional(),
+});
+
 export type CreateUploadUrlInput = z.infer<typeof createUploadUrlSchema>;
 export type UploadUrlResponse = z.infer<typeof uploadUrlResponseSchema>;
+export type FinalizeUploadRequest = z.infer<typeof finalizeUploadRequestSchema>;
+export type FinalizeUploadResponse = z.infer<typeof finalizeUploadResponseSchema>;
 

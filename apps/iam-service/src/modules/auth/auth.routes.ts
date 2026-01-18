@@ -1,6 +1,9 @@
 import { Router } from "express";
 import { register, login, refresh, logout, getMe } from "./auth.controller";
 import { requireAuth } from "../../middleware/requireAuth";
+import { rateLimit } from "@iauristi/shared";
+import { env } from "../../config/env";
+import type { RequestWithId } from "@iauristi/shared";
 
 const router = Router();
 
@@ -36,7 +39,17 @@ const router = Router();
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.post("/register", register);
+router.post(
+  "/register",
+  rateLimit({
+    name: "auth.register",
+    limit: 5,
+    windowSec: 3600, // 1 hour
+    keyGenerator: (req) => `ip:${req.ip || "unknown"}`,
+    enabled: env.RATE_LIMIT_ENABLED && env.REDIS_ENABLED,
+  }),
+  register
+);
 
 /**
  * @swagger
@@ -76,7 +89,17 @@ router.post("/register", register);
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.post("/login", login);
+router.post(
+  "/login",
+  rateLimit({
+    name: "auth.login",
+    limit: 10,
+    windowSec: 600, // 10 minutes
+    keyGenerator: (req) => `ip:${req.ip || "unknown"}`,
+    enabled: env.RATE_LIMIT_ENABLED && env.REDIS_ENABLED,
+  }),
+  login
+);
 
 /**
  * @swagger
@@ -112,7 +135,17 @@ router.post("/login", login);
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.post("/refresh", refresh);
+router.post(
+  "/refresh",
+  rateLimit({
+    name: "auth.refresh",
+    limit: 60,
+    windowSec: 600, // 10 minutes
+    keyGenerator: (req) => `ip:${req.ip || "unknown"}`,
+    enabled: env.RATE_LIMIT_ENABLED && env.REDIS_ENABLED,
+  }),
+  refresh
+);
 
 /**
  * @swagger
@@ -135,7 +168,23 @@ router.post("/refresh", refresh);
  *                   type: string
  *                   example: Logged out successfully
  */
-router.post("/logout", logout);
+router.post(
+  "/logout",
+  rateLimit({
+    name: "auth.logout",
+    limit: 30,
+    windowSec: 600, // 10 minutes
+    keyGenerator: (req: RequestWithId) => {
+      // Use userId if authenticated, otherwise IP
+      if (req.user?.userId) {
+        return `user:${req.user.userId}`;
+      }
+      return `ip:${req.ip || "unknown"}`;
+    },
+    enabled: env.RATE_LIMIT_ENABLED && env.REDIS_ENABLED,
+  }),
+  logout
+);
 
 /**
  * @swagger

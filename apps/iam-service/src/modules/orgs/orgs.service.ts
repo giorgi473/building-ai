@@ -1,6 +1,8 @@
 import { prisma } from "../../lib/prisma";
-import { forbidden } from "@iauristi/shared";
+import { forbidden, badRequest } from "@iauristi/shared";
 import type { CreateOrgInput, PatchOrgInput, OrgWithMembership, UserOrgResponse, OrgResponse } from "./orgs.schema";
+import { validateUrlDomain, deleteObject } from "../../lib/storage/s3";
+import { logger } from "@iauristi/shared";
 
 export async function createOrg(
   userId: string,
@@ -120,6 +122,12 @@ export async function updateOrg(
     updateData.name = data.name;
   }
   if (data.logoUrl !== undefined) {
+    if (data.logoUrl && !validateUrlDomain(data.logoUrl)) {
+      throw badRequest(
+        "logoUrl must be from configured S3 domain",
+        "INVALID_LOGO_URL_DOMAIN"
+      );
+    }
     updateData.logoUrl = data.logoUrl || null;
   }
   if (data.logoKey !== undefined) {
@@ -142,5 +150,61 @@ export async function updateOrg(
   });
 
   return org;
+}
+
+export async function deleteLogo(
+  userId: string,
+  orgId: string
+): Promise<OrgResponse> {
+  // Verify user is owner
+  await ensureUserIsOwner(userId, orgId);
+
+  // Load org to get current logoKey
+  const org = await prisma.organization.findUnique({
+    where: { id: orgId },
+    select: { logoKey: true },
+  });
+
+  if (!org) {
+    throw new Error("Organization not found");
+  }
+
+  // Delete from S3 if logoKey exists
+  if (org.logoKey) {
+    try {
+      await deleteObject(org.logoKey);
+    } catch (error) {
+      // Log error but continue - object might not exist
+      logger.warn(
+        {
+          error: error instanceof Error ? error.message : String(error),
+          userId,
+          orgId,
+          logoKey: org.logoKey,
+        },
+        "Failed to delete logo from S3, continuing with database update"
+      );
+    }
+  }
+
+  // Update org: clear logoUrl and logoKey
+  const updatedOrg = await prisma.organization.update({
+    where: { id: orgId },
+    data: {
+      logoUrl: null,
+      logoKey: null,
+    },
+    select: {
+      id: true,
+      name: true,
+      type: true,
+      logoUrl: true,
+      logoKey: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  return updatedOrg;
 }
 

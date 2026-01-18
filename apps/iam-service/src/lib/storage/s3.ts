@@ -1,4 +1,9 @@
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import {
+  S3Client,
+  PutObjectCommand,
+  HeadObjectCommand,
+  DeleteObjectCommand,
+} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "../../config/env";
 import { logger } from "@iauristi/shared";
@@ -127,5 +132,121 @@ export function buildPublicUrl(key: string): string {
   const cleanKey = key.replace(/^\//, "");
 
   return `${baseUrl}/${cleanKey}`;
+}
+
+/**
+ * Check if object exists in S3 and get metadata
+ */
+export async function headObject(key: string): Promise<{
+  exists: boolean;
+  size?: number;
+  contentType?: string;
+}> {
+  const client = getS3Client();
+  if (!client) {
+    throw new Error("S3 client not configured");
+  }
+
+  if (!env.S3_BUCKET) {
+    throw new Error("S3_BUCKET is not configured");
+  }
+
+  try {
+    const command = new HeadObjectCommand({
+      Bucket: env.S3_BUCKET,
+      Key: key,
+    });
+
+    const response = await client.send(command);
+
+    return {
+      exists: true,
+      size: response.ContentLength,
+      contentType: response.ContentType,
+    };
+  } catch (error: unknown) {
+    // Check if error is 404 (object not found)
+    if (
+      error &&
+      typeof error === "object" &&
+      "name" in error &&
+      error.name === "NotFound"
+    ) {
+      return { exists: false };
+    }
+
+    // Check if error is 403 (access denied) - treat as not found for security
+    if (
+      error &&
+      typeof error === "object" &&
+      "name" in error &&
+      error.name === "Forbidden"
+    ) {
+      return { exists: false };
+    }
+
+    // Log other errors but return not found
+    logger.warn(
+      {
+        error: error instanceof Error ? error.message : String(error),
+        key,
+      },
+      "Error checking S3 object existence"
+    );
+    return { exists: false };
+  }
+}
+
+/**
+ * Delete object from S3
+ */
+export async function deleteObject(key: string): Promise<void> {
+  const client = getS3Client();
+  if (!client) {
+    throw new Error("S3 client not configured");
+  }
+
+  if (!env.S3_BUCKET) {
+    throw new Error("S3_BUCKET is not configured");
+  }
+
+  try {
+    const command = new DeleteObjectCommand({
+      Bucket: env.S3_BUCKET,
+      Key: key,
+    });
+
+    await client.send(command);
+  } catch (error: unknown) {
+    // Log error but don't throw - object might not exist
+    logger.warn(
+      {
+        error: error instanceof Error ? error.message : String(error),
+        key,
+      },
+      "Error deleting S3 object (continuing anyway)"
+    );
+    // Don't throw - allow operation to continue even if deletion fails
+  }
+}
+
+/**
+ * Validate that URL starts with S3_PUBLIC_BASE_URL
+ */
+export function validateUrlDomain(url: string): boolean {
+  if (!env.S3_PUBLIC_BASE_URL) {
+    // If S3_PUBLIC_BASE_URL is not configured, allow any URL in development
+    if (process.env.NODE_ENV === "production") {
+      return false;
+    }
+    return true;
+  }
+
+  // Normalize both URLs for comparison
+  const baseUrl = env.S3_PUBLIC_BASE_URL.replace(/\/$/, "").toLowerCase();
+  const urlToCheck = url.toLowerCase();
+
+  // Check if URL starts with base URL
+  return urlToCheck.startsWith(baseUrl);
 }
 

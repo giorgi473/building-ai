@@ -1,6 +1,6 @@
 import { createApp } from "./server";
 import { env } from "./config/env";
-import { logger, createEventBus } from "@iauristi/shared";
+import { logger, createEventBus, shutdownRedis } from "@iauristi/shared";
 import { prisma, pgPool } from "./lib/prisma";
 
 const serviceLogger = logger.child({ service: "iam" });
@@ -47,6 +47,19 @@ async function bootstrap(): Promise<void> {
         { error: error instanceof Error ? error.message : String(error) },
         "Error closing EventBus"
       );
+    }
+
+    // Close Redis connection
+    if (env.REDIS_ENABLED) {
+      try {
+        await shutdownRedis();
+        serviceLogger.info("Redis connection closed");
+      } catch (error) {
+        serviceLogger.error(
+          { error: error instanceof Error ? error.message : String(error) },
+          "Error closing Redis connection"
+        );
+      }
     }
 
     // Close database connections

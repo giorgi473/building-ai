@@ -1,11 +1,17 @@
 import { Request, Response, NextFunction } from "express";
 import type { RequestWithId } from "@iauristi/shared";
-import { createInviteSchema, acceptInviteSchema } from "./invite.schema";
+import {
+  createInviteSchema,
+  acceptInviteSchema,
+  createInviteLinkSchema,
+} from "./invite.schema";
 import {
   createInvite,
   acceptInvite,
   revokeInvite,
   listInvites,
+  createInviteLink,
+  previewInvite,
 } from "./invite.service";
 import { unauthorized, badRequest } from "@iauristi/shared";
 import { publishEvent } from "../../lib/events";
@@ -147,5 +153,84 @@ export async function revokeInviteHandler(
     res.json({ message: "Invite revoked successfully" });
   } catch (error) {
     next(error);
+  }
+}
+
+export async function createInviteLinkHandler(
+  req: RequestWithId,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    if (!req.user) {
+      throw unauthorized("Authentication required");
+    }
+
+    const orgId = req.params.orgId;
+    if (!orgId) {
+      throw badRequest("Organization ID is required");
+    }
+
+    const data = createInviteLinkSchema.parse(req.body);
+
+    const result = await createInviteLink(orgId, req.user.userId, data);
+
+    // Publish event (non-blocking) - NO token in payload
+    const eventBus = req.app.locals.eventBus;
+    if (eventBus) {
+      publishEvent(
+        eventBus,
+        "org.invite.link.created",
+        {
+          inviteId: result.inviteId,
+          orgId,
+          email: data.email,
+          role: data.role,
+          createdByUserId: req.user.userId,
+          expiresAt: result.expiresAt.toISOString(),
+        },
+        req.requestId,
+        {
+          orgId,
+          userId: req.user.userId,
+        }
+      );
+    }
+
+    // IMPORTANT: Never log the token or URL (URL contains token)
+    res.status(201).json({
+      inviteUrl: result.inviteUrl,
+      expiresAt: result.expiresAt.toISOString(),
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function previewInviteHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const token = req.query.token as string;
+
+    if (!token || typeof token !== "string" || token.trim() === "") {
+      res.json({ valid: false });
+      return;
+    }
+
+    const result = await previewInvite(token);
+
+    // Return response (expiresAt as ISO string)
+    res.json({
+      valid: result.valid,
+      org: result.org,
+      role: result.role,
+      expiresAt: result.expiresAt?.toISOString(),
+    });
+  } catch (error) {
+    // Generic error response - don't leak information
+    res.json({ valid: false });
   }
 }

@@ -7,6 +7,7 @@ import {
   updateProfile,
   getSettings,
   updateSettings,
+  deleteAvatar,
 } from "./me.service";
 import { publishEvent } from "../../lib/events";
 
@@ -145,6 +146,42 @@ export async function patchSettingsHandler(
     }
 
     res.json(updatedSettings);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteAvatarHandler(
+  req: RequestWithId,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    if (!req.user) {
+      throw unauthorized("Authentication required");
+    }
+
+    const updatedProfile = await deleteAvatar(req.user.userId);
+
+    // Publish avatar updated event
+    const eventBus = req.app.locals.eventBus;
+    if (eventBus) {
+      publishEvent(
+        eventBus,
+        "user.avatar.updated",
+        {
+          userId: req.user.userId,
+          avatarUrl: null,
+          avatarKey: null,
+        },
+        req.requestId,
+        {
+          userId: req.user.userId,
+        }
+      );
+    }
+
+    res.json(updatedProfile);
   } catch (error) {
     next(error);
   }

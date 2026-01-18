@@ -8,8 +8,10 @@ export {
   httpLoggerMiddleware,
   errorHandlerMiddleware,
   notFoundMiddleware,
+  rateLimit,
   type RequestWithId,
   type HttpLoggerOptions,
+  type RateLimitOptions,
 } from "./middleware";
 
 // Errors
@@ -19,6 +21,7 @@ export {
   unauthorized,
   forbidden,
   notFound,
+  rateLimited,
 } from "./errors";
 
 // Environment
@@ -45,4 +48,7 @@ export {
   type HttpClientOptions,
   type HttpClientResponse,
 } from "./httpClient";
+
+// Redis
+export { getRedisClient, shutdownRedis } from "./redis";
 

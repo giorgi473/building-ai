@@ -4,6 +4,7 @@ import {
   getPresignedPutUrl,
   buildPublicUrl,
   validateMime,
+  headObject,
 } from "../../lib/storage/s3";
 import {
   generateAvatarKey,
@@ -76,6 +77,60 @@ export async function createUploadUrl(
     key,
     expiresIn: env.UPLOAD_URL_EXPIRES_SEC,
     maxBytes,
+  };
+}
+
+export async function finalizeUpload(key: string): Promise<{
+  valid: boolean;
+  size?: number;
+  contentType?: string;
+  error?: string;
+}> {
+  // Check if object exists in S3
+  const objectInfo = await headObject(key);
+
+  if (!objectInfo.exists) {
+    return {
+      valid: false,
+      error: "Object not found",
+    };
+  }
+
+  // Determine file kind from key pattern
+  let kind: "avatar" | "org_logo" | null = null;
+  if (key.startsWith("users/") && key.includes("/avatar/")) {
+    kind = "avatar";
+  } else if (key.startsWith("orgs/") && key.includes("/logo/")) {
+    kind = "org_logo";
+  }
+
+  if (!kind) {
+    return {
+      valid: false,
+      error: "Invalid key pattern - must be avatar or org_logo",
+    };
+  }
+
+  // Validate size against max bytes for the file kind
+  const maxBytes =
+    kind === "avatar"
+      ? env.UPLOAD_MAX_BYTES_AVATAR
+      : env.UPLOAD_MAX_BYTES_ORG_LOGO;
+
+  if (objectInfo.size !== undefined && objectInfo.size > maxBytes) {
+    return {
+      valid: false,
+      size: objectInfo.size,
+      contentType: objectInfo.contentType,
+      error: `File size (${objectInfo.size} bytes) exceeds maximum allowed size (${maxBytes} bytes)`,
+    };
+  }
+
+  // Object exists and size is valid
+  return {
+    valid: true,
+    size: objectInfo.size,
+    contentType: objectInfo.contentType,
   };
 }
 

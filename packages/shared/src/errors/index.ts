@@ -18,3 +18,7 @@ export function notFound(message: string = "Not Found", code?: string): AppError
   return new AppError(message, 404, code || "NOT_FOUND");
 }
 
+export function rateLimited(message: string = "Too many requests", code?: string): AppError {
+  return new AppError(message, 429, code || "RATE_LIMITED");
+}
+

@@ -4,6 +4,9 @@ import {
   requestVerificationHandler,
   confirmVerificationHandler,
 } from "./emailVerification.controller";
+import { rateLimit } from "@iauristi/shared";
+import { env } from "../../config/env";
+import type { RequestWithId } from "@iauristi/shared";
 
 const router = Router();
 
@@ -46,7 +49,24 @@ const router = Router();
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.post("/auth/verify-email/request", requireAuth, requestVerificationHandler);
+router.post(
+  "/auth/verify-email/request",
+  requireAuth,
+  rateLimit({
+    name: "emailVerification.request",
+    limit: 5,
+    windowSec: 600, // 10 minutes
+    keyGenerator: (req: RequestWithId) => {
+      // Use userId if authenticated, otherwise IP
+      if (req.user?.userId) {
+        return `user:${req.user.userId}`;
+      }
+      return `ip:${req.ip || "unknown"}`;
+    },
+    enabled: env.RATE_LIMIT_ENABLED && env.REDIS_ENABLED,
+  }),
+  requestVerificationHandler
+);
 
 /**
  * @swagger
@@ -86,7 +106,17 @@ router.post("/auth/verify-email/request", requireAuth, requestVerificationHandle
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.post("/auth/verify-email/confirm", confirmVerificationHandler);
+router.post(
+  "/auth/verify-email/confirm",
+  rateLimit({
+    name: "emailVerification.confirm",
+    limit: 20,
+    windowSec: 600, // 10 minutes
+    keyGenerator: (req) => `ip:${req.ip || "unknown"}`,
+    enabled: env.RATE_LIMIT_ENABLED && env.REDIS_ENABLED,
+  }),
+  confirmVerificationHandler
+);
 
 export default router;
 

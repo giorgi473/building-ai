@@ -4,6 +4,8 @@ import {
   acceptInviteHandler,
   listInvitesHandler,
   revokeInviteHandler,
+  createInviteLinkHandler,
+  previewInviteHandler,
 } from "./invite.controller";
 import { requireAuth } from "../../middleware/requireAuth";
 import { requireOrg } from "../../middleware/requireOrg";
@@ -117,6 +119,147 @@ router.post(
  *               $ref: '#/components/schemas/Error'
  */
 router.post("/invites/accept", requireAuth, acceptInviteHandler);
+
+/**
+ * @swagger
+ * /orgs/{orgId}/invites/link:
+ *   post:
+ *     summary: Create organization invite link
+ *     description: Creates a QR-friendly invite link for a user to join the organization (owner-only)
+ *     tags: [Invites]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: orgId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: Organization ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 description: Email address of the user to invite
+ *                 example: "user@example.com"
+ *               role:
+ *                 type: string
+ *                 enum: [lawyer, admin]
+ *                 default: lawyer
+ *                 description: Role for the invited user
+ *               expiresInDays:
+ *                 type: integer
+ *                 minimum: 1
+ *                 maximum: 30
+ *                 default: 7
+ *                 description: Number of days until the invite expires
+ *     responses:
+ *       201:
+ *         description: Invite link created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 inviteUrl:
+ *                   type: string
+ *                   format: uri
+ *                   description: QR-friendly invite URL
+ *                   example: "https://iauristi.online/invite?token=..."
+ *                 expiresAt:
+ *                   type: string
+ *                   format: date-time
+ *                   description: When the invite expires
+ *       400:
+ *         description: Validation error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       403:
+ *         description: Forbidden - user is not an owner
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.post(
+  "/:orgId/invites/link",
+  requireAuth,
+  createInviteLinkHandler
+);
+
+/**
+ * @swagger
+ * /orgs/invites/preview:
+ *   get:
+ *     summary: Preview organization invite
+ *     description: Returns minimal organization information for a valid invite token (public endpoint)
+ *     tags: [Invites]
+ *     parameters:
+ *       - in: query
+ *         name: token
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Invite token from the invite URL
+ *     responses:
+ *       200:
+ *         description: Invite preview information
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 valid:
+ *                   type: boolean
+ *                   description: Whether the invite token is valid
+ *                 org:
+ *                   type: object
+ *                   description: Organization information (only if valid)
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                       format: uuid
+ *                     name:
+ *                       type: string
+ *                     logoUrl:
+ *                       type: string
+ *                       nullable: true
+ *                 role:
+ *                   type: string
+ *                   description: Role for the invite (only if valid)
+ *                 expiresAt:
+ *                   type: string
+ *                   format: date-time
+ *                   description: When the invite expires (only if valid)
+ *       200:
+ *         description: Invalid or expired token (generic response)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 valid:
+ *                   type: boolean
+ *                   example: false
+ */
+router.get("/invites/preview", previewInviteHandler);
 
 /**
  * @swagger

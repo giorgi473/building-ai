@@ -7,9 +7,12 @@ import {
   httpLoggerMiddleware,
   errorHandlerMiddleware,
   notFoundMiddleware,
+  rateLimit,
   logger,
+  getRedisClient,
   type EventsEventBus,
 } from "@iauristi/shared";
+import { env } from "./config/env";
 import { swaggerSpec } from "./config/swagger";
 import healthRouter from "./routes/health";
 import readyRouter from "./routes/ready";
@@ -27,9 +30,18 @@ import filesRouter from "./modules/files/files.routes";
 export function createApp(eventBus?: EventsEventBus): Express {
   const app = express();
 
+  // Trust proxy for correct IP detection behind Nginx/API gateway
+  // This ensures req.ip reflects the real client IP, not the proxy IP
+  app.set("trust proxy", 1);
+
   // Attach EventBus to app.locals for controller access
   if (eventBus) {
     app.locals.eventBus = eventBus;
+  }
+
+  // Initialize Redis client if enabled
+  if (env.REDIS_ENABLED) {
+    getRedisClient(env.REDIS_URL);
   }
 
   // Middleware
@@ -40,6 +52,17 @@ export function createApp(eventBus?: EventsEventBus): Express {
     httpLoggerMiddleware({ serviceName: process.env.SERVICE_NAME || "iam" })
   );
   app.use(corsMiddleware);
+
+  // Global rate limiter (120 requests per 60 seconds per IP)
+  app.use(
+    rateLimit({
+      name: "global",
+      limit: 120,
+      windowSec: 60,
+      keyGenerator: (req) => `ip:${req.ip || "unknown"}`,
+      enabled: env.RATE_LIMIT_ENABLED && env.REDIS_ENABLED,
+    })
+  );
 
   // Swagger Documentation
   app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec, {

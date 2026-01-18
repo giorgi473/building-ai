@@ -3,6 +3,8 @@ import {
   requestPasswordResetHandler,
   confirmPasswordResetHandler,
 } from "./passwordReset.controller";
+import { rateLimit } from "@iauristi/shared";
+import { env } from "../../config/env";
 
 const router = Router();
 
@@ -51,7 +53,17 @@ const router = Router();
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.post("/auth/password-reset/request", requestPasswordResetHandler);
+router.post(
+  "/auth/password-reset/request",
+  rateLimit({
+    name: "passwordReset.request",
+    limit: 5,
+    windowSec: 3600, // 1 hour
+    keyGenerator: (req) => `ip:${req.ip || "unknown"}`,
+    enabled: env.RATE_LIMIT_ENABLED && env.REDIS_ENABLED,
+  }),
+  requestPasswordResetHandler
+);
 
 /**
  * @swagger
@@ -99,7 +111,17 @@ router.post("/auth/password-reset/request", requestPasswordResetHandler);
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.post("/auth/password-reset/confirm", confirmPasswordResetHandler);
+router.post(
+  "/auth/password-reset/confirm",
+  rateLimit({
+    name: "passwordReset.confirm",
+    limit: 10,
+    windowSec: 600, // 10 minutes
+    keyGenerator: (req) => `ip:${req.ip || "unknown"}`,
+    enabled: env.RATE_LIMIT_ENABLED && env.REDIS_ENABLED,
+  }),
+  confirmPasswordResetHandler
+);
 
 export default router;
 

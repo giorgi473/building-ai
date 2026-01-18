@@ -5,6 +5,7 @@ import {
   patchProfileHandler,
   getSettingsHandler,
   patchSettingsHandler,
+  deleteAvatarHandler,
 } from "./me.controller";
 
 const router = Router();
@@ -171,6 +172,31 @@ router.get("/me/settings", requireAuth, getSettingsHandler);
  *               $ref: '#/components/schemas/Error'
  */
 router.patch("/me/settings", requireAuth, patchSettingsHandler);
+
+/**
+ * @swagger
+ * /me/avatar:
+ *   delete:
+ *     summary: Delete user avatar
+ *     description: Deletes the authenticated user's avatar from S3 and clears avatarUrl and avatarKey from the database.
+ *     tags: [User Profile]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Avatar deleted successfully, returns updated profile
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ProfileResponse'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.delete("/me/avatar", requireAuth, deleteAvatarHandler);
 
 export default router;
 
