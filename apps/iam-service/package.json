@@ -11,18 +11,31 @@
     "prisma:migrate:dev": "prisma migrate dev"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.971.0",
+    "@aws-sdk/s3-request-presigner": "^3.971.0",
     "@iauristi/shared": "workspace:*",
     "@prisma/adapter-pg": "^7.0.0",
     "@prisma/client": "^7.0.0",
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.6",
     "express": "^4.18.2",
-    "pg": "^8.11.3"
+    "jsonwebtoken": "^9.0.0",
+    "pg": "^8.11.3",
+    "resend": "^6.7.0",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
     "@iauristi/eslint-config": "workspace:*",
     "@iauristi/tsconfig": "workspace:*",
+    "@types/bcryptjs": "^2.4.3",
+    "@types/cookie-parser": "^1.4.6",
     "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.0",
     "@types/node": "^20.10.0",
     "@types/pg": "^8.10.9",
+    "@types/swagger-jsdoc": "^6.0.4",
+    "@types/swagger-ui-express": "^4.1.8",
     "cross-env": "^7.0.3",
     "dotenv": "^16.4.5",
     "pino-pretty": "^11.0.0",

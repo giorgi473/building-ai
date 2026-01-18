@@ -1,12 +1,20 @@
 import { createApp } from "./server";
 import { env } from "./config/env";
-import { logger } from "@iauristi/shared";
+import { logger, createEventBus, shutdownRedis } from "@iauristi/shared";
 import { prisma, pgPool } from "./lib/prisma";
 
 const serviceLogger = logger.child({ service: "iam" });
 
 async function bootstrap(): Promise<void> {
-  const app = createApp();
+  // Create EventBus
+  const eventBus = await createEventBus({
+    enabled: env.RABBITMQ_ENABLED ?? false,
+    url: env.RABBITMQ_URL,
+    exchange: env.EVENTS_EXCHANGE || "iauristi.events",
+    serviceName: env.SERVICE_NAME || "iam",
+  });
+
+  const app = createApp(eventBus);
 
   const server = app.listen(env.PORT, () => {
     serviceLogger.info(
@@ -20,30 +28,57 @@ async function bootstrap(): Promise<void> {
   });
 
   // Graceful shutdown
-  process.on("SIGTERM", async () => {
-    serviceLogger.info("SIGTERM received, initiating graceful shutdown...");
-    server.close(async () => {
+  const shutdown = async () => {
+    serviceLogger.info("Initiating graceful shutdown...");
+    
+    // Close HTTP server
+    server.close(() => {
       serviceLogger.info("HTTP server closed");
-      await prisma.$disconnect();
-      serviceLogger.info("Database connection closed");
-      await pgPool.end();
-      serviceLogger.info("Connection pool closed");
-      serviceLogger.info("Shutdown complete");
-      process.exit(0);
     });
+
+    // Close EventBus
+    try {
+      if (eventBus.shutdown) {
+        await eventBus.shutdown();
+        serviceLogger.info("EventBus closed");
+      }
+    } catch (error) {
+      serviceLogger.error(
+        { error: error instanceof Error ? error.message : String(error) },
+        "Error closing EventBus"
+      );
+    }
+
+    // Close Redis connection
+    if (env.REDIS_ENABLED) {
+      try {
+        await shutdownRedis();
+        serviceLogger.info("Redis connection closed");
+      } catch (error) {
+        serviceLogger.error(
+          { error: error instanceof Error ? error.message : String(error) },
+          "Error closing Redis connection"
+        );
+      }
+    }
+
+    // Close database connections
+    await prisma.$disconnect();
+    serviceLogger.info("Database connection closed");
+    await pgPool.end();
+    serviceLogger.info("Connection pool closed");
+    serviceLogger.info("Shutdown complete");
+    process.exit(0);
+  };
+
+  process.on("SIGTERM", async () => {
+    serviceLogger.info("SIGTERM received");
+    await shutdown();
   });
 
   process.on("SIGINT", async () => {
-    serviceLogger.info("SIGINT received, initiating graceful shutdown...");
-    server.close(async () => {
-      serviceLogger.info("HTTP server closed");
-      await prisma.$disconnect();
-      serviceLogger.info("Database connection closed");
-      await pgPool.end();
-      serviceLogger.info("Connection pool closed");
-      serviceLogger.info("Shutdown complete");
-      process.exit(0);
-    });
+    serviceLogger.info("SIGINT received");
+    await shutdown();
   });
 }
 

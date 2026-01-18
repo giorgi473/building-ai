@@ -37,7 +37,18 @@ iauristi/
 
 3. **Start databases:**
    ```bash
+   pnpm docker:db:up
+   # or
    docker compose -f infra/docker/docker-compose.db.yml up -d
+   ```
+   
+   **Other Docker commands:**
+   ```bash
+   pnpm docker:db:down    # Stop database services
+   pnpm docker:db:logs    # View database logs
+   pnpm docker:app:up     # Start application services (when available)
+   pnpm docker:app:down   # Stop application services
+   pnpm docker:app:logs   # View application logs
    ```
 
 4. **Start development:**

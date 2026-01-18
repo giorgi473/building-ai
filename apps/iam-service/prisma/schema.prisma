@@ -7,10 +7,174 @@ datasource db {
   provider = "postgresql"
 }
 
+enum OrgType {
+  law_firm
+  business
+  individual
+}
+
+enum MemberRole {
+  owner
+  lawyer
+  paralegal
+  staff
+  client
+}
+
+enum LawyerField {
+  civil
+  administrative
+  criminal
+}
+
+enum Language {
+  ka
+  en
+  ru
+}
+
+enum AccountType {
+  person
+  lawyer
+  business_owner
+}
+
 model User {
+  id           String          @id @default(uuid())
+  email        String          @unique
+  passwordHash String
+  name         String?
+  phone        String?
+  avatarUrl    String?
+  avatarKey    String?
+  language     Language        @default(ka)
+  timezone     String          @default("Asia/Tbilisi")
+  accountType  AccountType     @default(person)
+  emailVerifiedAt DateTime?
+  passwordChangedAt DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  memberships  Membership[]
+  lawyerProfiles LawyerProfile[]
+  refreshTokens RefreshToken[]
+  createdInvites OrgInvite[]
+  settings     UserSettings?
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens PasswordResetToken[]
+}
+
+model Organization {
+  id          String       @id @default(uuid())
+  name        String
+  type        OrgType
+  logoUrl     String?
+  logoKey     String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  memberships Membership[]
+  lawyerProfiles LawyerProfile[]
+  invites     OrgInvite[]
+  userSettings UserSettings[]
+}
+
+model Membership {
+  id        String      @id @default(uuid())
+  userId    String
+  orgId     String
+  role      MemberRole
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, orgId])
+}
+
+model LawyerProfile {
+  id        String        @id @default(uuid())
+  userId    String
+  orgId     String
+  fields    LawyerField[]
+  isActive  Boolean       @default(true)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  org       Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, orgId])
+}
+
+model RefreshToken {
+  id               String    @id @default(uuid())
+  userId           String
+  tokenHash        String
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+  rotatedFromTokenId String?
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rotatedFrom      RefreshToken? @relation("TokenRotation", fields: [rotatedFromTokenId], references: [id])
+  rotatedTo        RefreshToken[] @relation("TokenRotation")
+
+  @@index([userId])
+}
+
+model OrgInvite {
+  id               String      @id @default(uuid())
+  orgId            String
+  email            String
+  role             MemberRole  @default(lawyer)
+  tokenHash        String
+  expiresAt        DateTime
+  acceptedAt       DateTime?
+  revokedAt        DateTime?
+  createdByUserId String
+  createdAt        DateTime    @default(now())
+  org              Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  createdBy        User        @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([email])
+  @@unique([orgId, email])
+}
+
+model UserSettings {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notifications Json     @default("{}")
+  preferences   Json     @default("{}")
+  defaultOrgId  String?
+  defaultOrg    Organization? @relation(fields: [defaultOrgId], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([defaultOrgId])
+}
+
+model EmailVerificationToken {
   id        String   @id @default(uuid())
-  email     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String
+  expiresAt DateTime
+  usedAt    DateTime?
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 

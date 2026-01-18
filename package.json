@@ -8,7 +8,16 @@
     "dev:all": "pnpm -r --filter \"./apps/*\" dev",
     "build": "pnpm build:all",
     "build:all": "pnpm -r build",
-    "lint": "pnpm -r lint"
+    "lint": "pnpm -r lint",
+    "docker:db:up": "docker compose -f infra/docker/docker-compose.db.yml up -d",
+    "docker:db:down": "docker compose -f infra/docker/docker-compose.db.yml down",
+    "docker:db:logs": "docker compose -f infra/docker/docker-compose.db.yml logs -f",
+    "docker:app:up": "docker compose -f infra/docker/docker-compose.app.yml up -d",
+    "docker:app:down": "docker compose -f infra/docker/docker-compose.app.yml down",
+    "docker:app:logs": "docker compose -f infra/docker/docker-compose.app.yml logs -f",
+    "docker:up": "pnpm docker:db:up",
+    "docker:down": "pnpm docker:db:down",
+    "docker:logs": "pnpm docker:db:logs"
   },
   "devDependencies": {},
   "engines": {
