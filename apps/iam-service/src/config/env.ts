@@ -19,6 +19,8 @@ const envSchema = z.object({
   // DATABASE_URL is required in production, optional in development (with fallback in prisma.ts)
   DATABASE_URL: z
     .string()
+
+
     .optional()
     .refine(
       (val) => {
