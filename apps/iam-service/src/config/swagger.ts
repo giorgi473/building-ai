@@ -18,6 +18,7 @@ const options: swaggerJsdoc.Options = {
         description: "Development server",
       },
     ],
+    
     components: {
       securitySchemes: {
         bearerAuth: {

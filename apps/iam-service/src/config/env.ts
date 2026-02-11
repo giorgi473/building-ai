@@ -16,11 +16,9 @@ const envSchema = z.object({
     .default("development"),
   SERVICE_NAME: z.string().default("iam"),
   PORT: z.string().default("3001").transform(Number),
-  // DATABASE_URL is required in production, optional in development (with fallback in prisma.ts)
+  // DATABASE_URL is required in production, optional in    development (with fallback in prisma.ts)
   DATABASE_URL: z
     .string()
-
-
     .optional()
     .refine(
       (val) => {
