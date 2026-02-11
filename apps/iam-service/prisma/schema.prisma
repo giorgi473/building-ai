@@ -40,51 +40,51 @@ enum AccountType {
 }
 
 model User {
-  id           String          @id @default(uuid())
-  email        String          @unique
-  passwordHash String
-  name         String?
-  phone        String?
-  avatarUrl    String?
-  avatarKey    String?
-  language     Language        @default(ka)
-  timezone     String          @default("Asia/Tbilisi")
-  accountType  AccountType     @default(person)
-  emailVerifiedAt DateTime?
-  passwordChangedAt DateTime?
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
-  memberships  Membership[]
-  lawyerProfiles LawyerProfile[]
-  refreshTokens RefreshToken[]
-  createdInvites OrgInvite[]
-  settings     UserSettings?
+  id                      String                   @id @default(uuid())
+  email                   String                   @unique
+  passwordHash            String
+  name                    String?
+  phone                   String?
+  avatarUrl               String?
+  avatarKey               String?
+  language                Language                 @default(ka)
+  timezone                String                   @default("Asia/Tbilisi")
+  accountType             AccountType              @default(person)
+  emailVerifiedAt         DateTime?
+  passwordChangedAt       DateTime?
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  memberships             Membership[]
+  lawyerProfiles          LawyerProfile[]
+  refreshTokens           RefreshToken[]
+  createdInvites          OrgInvite[]
+  settings                UserSettings?
   emailVerificationTokens EmailVerificationToken[]
-  passwordResetTokens PasswordResetToken[]
+  passwordResetTokens     PasswordResetToken[]
 }
 
 model Organization {
-  id          String       @id @default(uuid())
-  name        String
-  type        OrgType
-  logoUrl     String?
-  logoKey     String?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-  memberships Membership[]
+  id             String          @id @default(uuid())
+  name           String
+  type           OrgType
+  logoUrl        String?
+  logoKey        String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  memberships    Membership[]
   lawyerProfiles LawyerProfile[]
-  invites     OrgInvite[]
-  userSettings UserSettings[]
+  invites        OrgInvite[]
+  userSettings   UserSettings[]
 }
 
 model Membership {
-  id        String      @id @default(uuid())
+  id        String       @id @default(uuid())
   userId    String
   orgId     String
   role      MemberRole
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
-  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
 
   @@unique([userId, orgId])
@@ -105,76 +105,75 @@ model LawyerProfile {
 }
 
 model RefreshToken {
-  id               String    @id @default(uuid())
-  userId           String
-  tokenHash        String
-  expiresAt        DateTime
-  revokedAt        DateTime?
-  createdAt        DateTime  @default(now())
+  id                 String         @id @default(uuid())
+  userId             String
+  tokenHash          String
+  expiresAt          DateTime
+  revokedAt          DateTime?
+  createdAt          DateTime       @default(now())
   rotatedFromTokenId String?
-  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  rotatedFrom      RefreshToken? @relation("TokenRotation", fields: [rotatedFromTokenId], references: [id])
-  rotatedTo        RefreshToken[] @relation("TokenRotation")
+  user               User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rotatedFrom        RefreshToken?  @relation("TokenRotation", fields: [rotatedFromTokenId], references: [id])
+  rotatedTo          RefreshToken[] @relation("TokenRotation")
 
   @@index([userId])
 }
 
 model OrgInvite {
-  id               String      @id @default(uuid())
-  orgId            String
-  email            String
-  role             MemberRole  @default(lawyer)
-  tokenHash        String
-  expiresAt        DateTime
-  acceptedAt       DateTime?
-  revokedAt        DateTime?
+  id              String       @id @default(uuid())
+  orgId           String
+  email           String
+  role            MemberRole   @default(lawyer)
+  tokenHash       String
+  expiresAt       DateTime
+  acceptedAt      DateTime?
+  revokedAt       DateTime?
   createdByUserId String
-  createdAt        DateTime    @default(now())
-  org              Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  createdBy        User        @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+  createdAt       DateTime     @default(now())
+  org             Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  createdBy       User         @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
 
+  @@unique([orgId, email])
   @@index([orgId])
   @@index([email])
-  @@unique([orgId, email])
 }
 
 model UserSettings {
-  id           String   @id @default(uuid())
-  userId       String   @unique
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  notifications Json     @default("{}")
-  preferences   Json     @default("{}")
+  id            String        @id @default(uuid())
+  userId        String        @unique
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notifications Json          @default("{}")
+  preferences   Json          @default("{}")
   defaultOrgId  String?
   defaultOrg    Organization? @relation(fields: [defaultOrgId], references: [id], onDelete: SetNull)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
   @@index([defaultOrgId])
 }
 
 model EmailVerificationToken {
-  id        String   @id @default(uuid())
+  id        String    @id @default(uuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   tokenHash String
   expiresAt DateTime
   usedAt    DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 
   @@index([userId])
   @@index([expiresAt])
 }
 
 model PasswordResetToken {
-  id        String   @id @default(uuid())
+  id        String    @id @default(uuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tokenHash String   @unique
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
   expiresAt DateTime
   usedAt    DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 
   @@index([userId])
   @@index([expiresAt])
 }
-

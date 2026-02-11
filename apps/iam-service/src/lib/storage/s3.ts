@@ -250,3 +250,26 @@ export function validateUrlDomain(url: string): boolean {
   return urlToCheck.startsWith(baseUrl);
 }
 
+
+
+
+// export function validateUrlDomain(url: string): boolean {
+//   const urlLower = url.toLowerCase();
+  
+//   // Allow Cloudinary URLs
+//   if (urlLower.includes("res.cloudinary.com")) {
+//     return true;
+//   }
+
+//   if (!env.S3_PUBLIC_BASE_URL) {
+//     if (process.env.NODE_ENV === "production") {
+//       return false;
+//     }
+//     return true;
+//   }
+
+//   const baseUrl = env.S3_PUBLIC_BASE_URL.replace(/\/$/, "").toLowerCase();
+//   const urlToCheck = url.toLowerCase();
+
+//   return urlToCheck.startsWith(baseUrl);
+// }

@@ -31,7 +31,7 @@ const envSchema = z.object({
       },
       {
         message: "DATABASE_URL is required in production",
-      }
+      },
     ),
   LOG_LEVEL: z.string().optional(),
   CORS_ORIGIN: z.string().optional(),
@@ -59,7 +59,7 @@ const envSchema = z.object({
       },
       {
         message: "JWT_SECRET is required in production",
-      }
+      },
     ),
   JWT_EXPIRES_IN: z.string().default("7d"),
   JWT_ACCESS_SECRET: z
@@ -74,7 +74,7 @@ const envSchema = z.object({
       },
       {
         message: "JWT_ACCESS_SECRET is required in production",
-      }
+      },
     ),
   JWT_REFRESH_SECRET: z
     .string()
@@ -88,7 +88,7 @@ const envSchema = z.object({
       },
       {
         message: "JWT_REFRESH_SECRET is required in production",
-      }
+      },
     ),
   JWT_ACCESS_EXPIRES_IN: z.string().default("15m"),
   JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
@@ -120,7 +120,7 @@ const envSchema = z.object({
       },
       {
         message: "RESEND_API_KEY is required in production",
-      }
+      },
     ),
   RESEND_FROM_EMAIL: z.string().default("no-reply@iauristi.online"),
   APP_PUBLIC_URL: z.string().default("https://iauristi.online"),
@@ -146,7 +146,7 @@ const envSchema = z.object({
       },
       {
         message: "S3_BUCKET is required in production",
-      }
+      },
     ),
   S3_REGION: z.string().default("auto"),
   S3_ACCESS_KEY_ID: z
@@ -161,7 +161,7 @@ const envSchema = z.object({
       },
       {
         message: "S3_ACCESS_KEY_ID is required in production",
-      }
+      },
     ),
   S3_SECRET_ACCESS_KEY: z
     .string()
@@ -175,7 +175,7 @@ const envSchema = z.object({
       },
       {
         message: "S3_SECRET_ACCESS_KEY is required in production",
-      }
+      },
     ),
   S3_ENDPOINT: z.string().optional(),
   S3_FORCE_PATH_STYLE: z
@@ -194,7 +194,7 @@ const envSchema = z.object({
       },
       {
         message: "S3_PUBLIC_BASE_URL is required in production",
-      }
+      },
     ),
   UPLOAD_URL_EXPIRES_SEC: z.string().default("120").transform(Number),
   UPLOAD_MAX_BYTES_AVATAR: z.string().default("5000000").transform(Number),
